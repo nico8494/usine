@@ -1,0 +1,27 @@
+# Architecture de l'application d'essai de l'usine (aucun usage réel).
+modules:
+  socle:
+    nom: Socle
+    niveau: metier
+    prefixe: SOCLE
+    statut: actif
+    sensible: false
+    code: [src/exemple/main.py]
+  calcul:
+    nom: Calcul sensible
+    niveau: metier
+    prefixe: CALC
+    statut: actif
+    sensible: calcul
+    code: [src/exemple/calcul/]
+  interface:
+    nom: Écrans
+    niveau: interface
+    prefixe: IHM
+    statut: actif
+    sensible: false
+    code: [src/exemple/web/]
+contrats:
+  resultat:
+    produit_par: calcul
+    consomme_par: [interface]

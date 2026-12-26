@@ -1,0 +1,127 @@
+"""Profil d'usine d'une application (niveau « usine de l'application »).
+
+L'usine est commune à toutes les applications ; tout ce qui varie d'une application à l'autre
+est déclaré dans `specs/profil-usine.yaml` du dépôt de l'application : chemins du code,
+préfixe et chemins de l'interface, zones sensibles, profil d'expert, pile, déploiement.
+
+Racine de l'application : variable USINE_APP, sinon le dossier courant (le dépôt de
+l'application, que les workflows réutilisables extraient à la racine de l'espace de travail).
+"""
+
+from __future__ import annotations
+
+import os
+import re
+from dataclasses import dataclass, field
+from pathlib import Path
+
+import yaml
+
+FICHIER_PROFIL = "specs/profil-usine.yaml"
+LABEL_REVISION = "profil:revision"
+# Le harness et le profil eux-mêmes sont toujours sensibles, quelle que soit l'application.
+ZONES_FIXES: dict[str, list[str]] = {
+    "harness": [".github/", "CLAUDE.md", ".claude/", "scripts/", "pyproject.toml"],
+    "profil": [FICHIER_PROFIL],
+}
+_HISTO = re.compile(r"^(\d{4}-\d{2}-\d{2})\s*:\s*(.+)$")
+
+
+def racine_app() -> Path:
+    return Path(os.environ.get("USINE_APP") or os.getcwd()).resolve()
+
+
+@dataclass
+class Zone:
+    nom: str
+    chemins: list[str]
+    normes: bool = False
+
+    @property
+    def label(self) -> str:
+        return f"sensible:{self.nom}"
+
+
+@dataclass
+class Profil:
+    application: str
+    depot: str
+    code: str
+    prefixe_interface: str
+    chemins_interface: tuple[str, ...]
+    zones: dict[str, Zone] = field(default_factory=dict)
+    expert: dict = field(default_factory=dict)
+    historique: list[str] = field(default_factory=list)
+
+    @property
+    def zones_normees(self) -> set[str]:
+        return {z.nom for z in self.zones.values() if z.normes}
+
+    def toutes_les_zones(self) -> dict[str, list[str]]:
+        """Label → chemins, zones de l'application et zones fixes de l'usine."""
+        carte = {z.label: list(z.chemins) for z in self.zones.values()}
+        for nom, chemins in ZONES_FIXES.items():
+            carte[f"sensible:{nom}"] = list(chemins)
+        return carte
+
+
+def lire(texte: str) -> Profil:
+    """Lit un profil ; lève ValueError avec la liste des erreurs s'il est invalide."""
+    donnees = yaml.safe_load(texte) or {}
+    erreurs = verifier(donnees)
+    if erreurs:
+        raise ValueError("; ".join(erreurs))
+    interface = donnees["interface"]
+    return Profil(
+        application=donnees["application"],
+        depot=donnees["depot"],
+        code=donnees["code"],
+        prefixe_interface=interface["prefixe"],
+        chemins_interface=tuple(interface["chemins"]),
+        zones={
+            nom: Zone(nom, list(z.get("chemins") or []), bool(z.get("normes", False)))
+            for nom, z in (donnees.get("zones_sensibles") or {}).items()
+        },
+        expert=donnees.get("expert") or {"actif": False},
+        historique=[str(h) for h in donnees.get("historique") or []],
+    )
+
+
+def verifier(donnees: dict) -> list[str]:
+    """Garde-fous du profil : champs obligatoires, aucune zone vide, historique daté."""
+    erreurs = []
+    for cle in ("application", "depot", "code", "interface", "zones_sensibles", "historique"):
+        if not donnees.get(cle):
+            erreurs.append(f"profil : « {cle} » manquant")
+    interface = donnees.get("interface") or {}
+    if interface and not re.fullmatch(r"REQ-[A-Z0-9]+", str(interface.get("prefixe", ""))):
+        erreurs.append("profil : préfixe d'interface invalide (attendu REQ-XXX)")
+    if interface and not interface.get("chemins"):
+        erreurs.append("profil : aucun chemin d'interface")
+    for nom, zone in (donnees.get("zones_sensibles") or {}).items():
+        if nom in ZONES_FIXES:
+            erreurs.append(f"profil : la zone « {nom} » est réservée à l'usine")
+        if not (zone or {}).get("chemins"):
+            erreurs.append(f"profil : zone « {nom} » sans chemin")
+        chemins_ihm = tuple(interface.get("chemins") or ())
+        for chemin in (zone or {}).get("chemins") or []:
+            if chemins_ihm and any(
+                chemin.startswith(c) or c.startswith(chemin) for c in chemins_ihm
+            ):
+                erreurs.append(
+                    f"profil : « {chemin} » est à la fois sensible et d'interface (Sonnet)"
+                )
+    expert = donnees.get("expert") or {}
+    if expert.get("actif") and not (expert.get("role") and expert.get("sources")):
+        erreurs.append("profil : expert actif sans rôle ni sources")
+    for entree in donnees.get("historique") or []:
+        if not _HISTO.match(str(entree)):
+            erreurs.append(f"profil : entrée d'historique non datée « {entree} »")
+    return erreurs
+
+
+def charger(racine: Path | None = None) -> Profil:
+    chemin = (racine or racine_app()) / FICHIER_PROFIL
+    if not chemin.is_file():
+        raise FileNotFoundError(f"{FICHIER_PROFIL} introuvable dans {chemin.parent.parent}")
+    return lire(chemin.read_text(encoding="utf-8"))
