@@ -15,7 +15,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-from delivery import FICHIER_DELIVERY, ZONES_FIXES  # noqa: E402
+from delivery import FICHIER_DELIVERY, ZONES_FIXES, amorcage  # noqa: E402
 
 AUTEUR_USINE = "claude[bot]"
 NIVEAUX = ("Fondation", "Métier", "Interface", "Delivery")
@@ -59,8 +59,14 @@ def niveaux_des_fichiers(fichiers: list[str], modules: dict, fondation_touchee: 
     return niveaux
 
 
-def verifier(titre: str, auteur: str, niveaux: set[str]) -> list[str]:
-    """REQ-USINE-016 : erreurs bloquantes ; aucune pour une PR de l'usine."""
+def verifier(
+    titre: str, auteur: str, niveaux: set[str], premier_branchement: bool = False
+) -> list[str]:
+    """REQ-USINE-016 : erreurs bloquantes ; aucune pour une PR de l'usine.
+
+    Amorçage (base sans spec Delivery) : une seule PR SPEC-Delivery pose la spec Delivery, les
+    premiers modules et le paquet vide ; tous les niveaux y sont admis.
+    """
     if auteur == AUTEUR_USINE:
         return []
     annonce = niveau_annonce(titre)
@@ -69,6 +75,10 @@ def verifier(titre: str, auteur: str, niveaux: set[str]) -> list[str]:
             "Titre invalide : une PR d'application commence par « PR SPEC-<Niveau> : », "
             f"niveau parmi {', '.join(NIVEAUX)}"
         ]
+    if premier_branchement:
+        if annonce != "Delivery":
+            return ["Amorçage de l'application : la première PR est une « PR SPEC-Delivery »"]
+        return []
     attendus = set(niveaux)
     if "Fondation" in attendus:
         attendus.discard("Métier")
@@ -92,7 +102,9 @@ def main() -> int:
         elements_avant.get(i, "").strip() != elements_apres.get(i, "").strip()
         for i in set(elements_avant) | set(elements_apres)
     )
-    erreurs = verifier(titre, auteur, niveaux_des_fichiers(fichiers, apres.modules, touchee))
+    erreurs = verifier(
+        titre, auteur, niveaux_des_fichiers(fichiers, apres.modules, touchee), amorcage(base)
+    )
     for erreur in erreurs:
         print(f"- {erreur}")
     if erreurs:

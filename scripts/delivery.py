@@ -132,3 +132,22 @@ def charger(racine: Path | None = None) -> Profil:
     if not chemin.is_file():
         raise FileNotFoundError(f"{FICHIER_DELIVERY} introuvable dans {chemin.parent.parent}")
     return lire(chemin.read_text(encoding="utf-8"))
+
+
+def amorcage(sha: str, racine: Path | None = None) -> bool:
+    """REQ-USINE-016 : vrai si la révision `sha` n'a pas encore de spec Delivery.
+
+    C'est la base de la PR d'amorçage d'une application : la première PR SPEC-Delivery, qui
+    pose d'un coup la spec Delivery, les premiers modules et le paquet vide.
+    """
+    import subprocess
+
+    for fichier in (FICHIER_DELIVERY, FICHIER_ANCIEN):
+        trouve = subprocess.run(
+            ["git", "cat-file", "-e", f"{sha}:{fichier}"],
+            cwd=racine or racine_app(),
+            capture_output=True,
+        )
+        if trouve.returncode == 0:
+            return False
+    return True

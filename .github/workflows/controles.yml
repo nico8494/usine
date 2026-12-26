@@ -298,4 +298,4 @@ jobs:
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
         run: |
           git diff --name-only --diff-filter=ACMR "$BASE_SHA" "$HEAD_SHA" > changed.txt
-          python .usine/scripts/check_perimeter.py changed.txt
+          python .usine/scripts/check_perimeter.py changed.txt "$BASE_SHA"

@@ -49,3 +49,11 @@ def test_titre_et_niveau_concordent():
 @pytest.mark.req("REQ-USINE-016")
 def test_les_pr_de_l_usine_ne_sont_pas_controlees():
     assert verifier("REQ-IHM-003 : pastilles", "claude[bot]", {"Interface", "Métier"}) == []
+
+
+@pytest.mark.req("REQ-USINE-016")
+def test_amorcage_tous_niveaux_sous_spec_delivery():
+    niveaux = {"Delivery", "Fondation", "Métier", "Interface"}
+    assert verifier("PR SPEC-Delivery : amorçage", "nico8494", niveaux, True) == []
+    (erreur,) = verifier("PR SPEC-Métier : amorçage", "nico8494", niveaux, True)
+    assert erreur.startswith("Amorçage")

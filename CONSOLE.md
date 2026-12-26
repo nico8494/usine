@@ -37,7 +37,9 @@ Suis `.usine/modeles/application/README.md` :
    liste dans son `README.md`) : spec Delivery, `CLAUDE.md`, `pyproject.toml`, `.gitignore`,
    `.github/CODEOWNERS`, les six workflows d'appel, `specs/architecture.yaml`,
    `specs/referentiel/`, `src/<paquet>/__init__.py` et `docs/architecture.md` généré. Vérifie
-   les contrôles de l'usine en local avant d'ouvrir la PR. Les premières exigences viennent
+   les contrôles de l'usine en local avant d'ouvrir la PR (dont `check_titre.py` et
+   `check_perimeter.py` avec `main` comme base). Cette PR d'amorçage est la seule qui mêle
+   plusieurs niveaux : elle s'appelle « PR SPEC-Delivery : amorçage de … ». Les premières exigences viennent
    ensuite, en PR SPEC-Métier et PR SPEC-Interface, aux gabarits de `.usine/gabarits/`.
    Si le dépôt est vide (aucune branche `main`), demande d'abord à Nicolas de créer un
    `README.md` depuis GitHub : la garde interdit de pousser sur `main`.
