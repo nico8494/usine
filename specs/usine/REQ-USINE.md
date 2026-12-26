@@ -461,6 +461,7 @@ modification. Une différence d'espaces en fin de ligne n'est pas une modificati
 | Titre | `PR SPEC-<Niveau> : <sujet>`, niveau parmi `Fondation`, `Métier` (ou `Metier`), `Interface`, `Delivery` ; obligatoire pour toute PR d'application dont l'auteur n'est pas `claude[bot]` |
 | Niveau des fichiers | `specs/delivery.yaml` (ou son ancien nom), `CLAUDE.md`, `.claude/`, `.github/`, `scripts/`, `pyproject.toml` et tout fichier hors `specs/`, `src/`, `tests/`, `plans/`, `docs/architecture.md` : Delivery ; `specs/referentiel/` et toute exigence de fondation ajoutée, modifiée ou retirée : Fondation ; `specs/<module>/` d'un module de niveau `interface` : Interface ; autre fichier de `specs/` : Métier ; `src/`, `tests/`, `plans/`, `docs/architecture.md` : sans niveau |
 | Concordance (contrôle `titre`) | un seul niveau par PR, Fondation pouvant s'accompagner de fichiers Métier ; le niveau du titre est celui des fichiers ; sinon bloqué |
+| Amorçage (révision du 27/12/2026, première PR de la cave à vin) | base sans spec Delivery (ni `specs/delivery.yaml` ni son ancien nom) : la PR est une `PR SPEC-Delivery` qui peut contenir tous les niveaux (spec Delivery, fondation vide, premiers modules métier et interface) ; le contrôle `perimetre` y admet sans plan les fichiers `__init__.py` et `.gitkeep` de `src/` et `tests/` |
 | Expert métier | déclenché par les titres `PR SPEC-Fondation` et `PR SPEC-Métier` seulement |
 | Usine au merge | jamais pour `PR SPEC-Delivery`, ni avec `[usine:skip]` |
 | PR Harness | dans `nico8494/usine` seulement, branche `harness/…`, mergée par Nicolas ; l'étiquette `v1` suit `main` automatiquement (REQ-USINE-015) |
@@ -477,5 +478,9 @@ modification. Une différence d'espaces en fin de ligne n'est pas une modificati
   fichiers de niveau Métier » ; Métier + Interface : « Un seul niveau par PR SPEC » ;
   Fondation + Métier sous « PR SPEC-Fondation » : accepté ; PR de `claude[bot]` : jamais
   contrôlée.
+- Amorçage : la PR qui pose le modèle, un module métier, un module interface et
+  `src/cave/__init__.py` sur une base qui n'a qu'un `README.md` passe `titre` (« PR
+  SPEC-Delivery ») et `perimetre` ; titrée « PR SPEC-Métier », elle est refusée ; la PR
+  suivante qui mêle métier et interface, ou pose un `__init__.py` sans plan, est refusée.
 - Le workflow de l'expert ne se déclenche que sur `PR SPEC-Fondation` et `PR SPEC-Métier` ;
   celui de l'usine ignore un commit « PR SPEC-Delivery … ».
