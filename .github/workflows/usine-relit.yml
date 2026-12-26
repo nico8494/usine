@@ -25,7 +25,7 @@ on:
       CLAUDE_CODE_OAUTH_TOKEN:
         required: false
       USINE_TOKEN:
-        description: "Jeton en lecture sur nico8494/usine (dépôt privé)"
+        description: "Facultatif : jeton en lecture sur nico8494/usine, seulement si elle redevient privée"
         required: false
 
 permissions:
@@ -132,7 +132,7 @@ jobs:
           allowed_bots: "claude"
           # Le relecteur exécute pytest et les scripts de contrôle sur la PR de claude[bot] ;
           # sans ce réglage, l'action refuse tout code de la PR (auteur sans droit d'écriture
-          # confirmé). Étape déjà limitée aux PR de claude[bot] dans ce dépôt privé.
+          # confirmé). Étape déjà limitée aux PR de claude[bot] dans ce dépôt.
           restrict_untrusted_prs: "false"
           prompt: |
             /relire ${{ github.event.pull_request.number }}
