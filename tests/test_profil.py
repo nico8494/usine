@@ -1,0 +1,79 @@
+"""Profil d'usine d'une application (REQ-USINE-014)."""
+
+import pytest
+import yaml
+from check_sensitive_paths import required_labels
+from choix_modele import OPUS, SONNET, choisir_correction, choisir_implementation
+from profil import charger, lire, verifier
+
+BASE = {
+    "application": "Essai",
+    "depot": "nico8494/essai",
+    "code": "src/essai/",
+    "interface": {"prefixe": "REQ-ECR", "chemins": ["src/essai/web/"]},
+    "zones_sensibles": {"bourse": {"chemins": ["src/essai/ordres/"], "normes": True}},
+    "historique": ["2026-12-26 : création (source : décision de Nicolas du 26/12/2026)"],
+}
+
+
+def _avec(**modifs):
+    donnees = yaml.safe_load(yaml.safe_dump(BASE))
+    donnees.update(modifs)
+    return donnees
+
+
+@pytest.mark.req("REQ-USINE-014")
+def test_profil_de_l_application_d_essai_lu():
+    profil = charger()
+    assert profil.application == "Exemple"
+    assert profil.prefixe_interface == "REQ-IHM"
+    assert profil.zones_normees == {"calcul"}
+    carte = profil.toutes_les_zones()
+    assert carte["sensible:calcul"] == ["src/exemple/calcul/"]
+    assert carte["sensible:profil"] == ["specs/profil-usine.yaml"]
+    assert "sensible:harness" in carte
+
+
+@pytest.mark.req("REQ-USINE-014")
+def test_profil_valide_sans_erreur():
+    assert verifier(BASE) == []
+    assert lire(yaml.safe_dump(BASE)).zones_normees == {"bourse"}
+
+
+@pytest.mark.req("REQ-USINE-014")
+def test_garde_fous_du_profil():
+    assert "profil : « zones_sensibles » manquant" in verifier(_avec(zones_sensibles={}))
+    assert "profil : zone « bourse » sans chemin" in verifier(
+        _avec(zones_sensibles={"bourse": {"chemins": []}})
+    )
+    assert "profil : la zone « harness » est réservée à l'usine" in verifier(
+        _avec(zones_sensibles={"harness": {"chemins": ["x/"]}})
+    )
+    melange = _avec(zones_sensibles={"bourse": {"chemins": ["src/essai/web/ordres/"]}})
+    assert any("à la fois sensible et d'interface" in e for e in verifier(melange))
+    assert "profil : préfixe d'interface invalide (attendu REQ-XXX)" in verifier(
+        _avec(interface={"prefixe": "IHM", "chemins": ["a/"]})
+    )
+    assert any("non datée" in e for e in verifier(_avec(historique=["création"])))
+    assert "profil : expert actif sans rôle ni sources" in verifier(_avec(expert={"actif": True}))
+    with pytest.raises(ValueError):
+        lire(yaml.safe_dump(_avec(depot="")))
+
+
+@pytest.mark.req("REQ-USINE-014")
+def test_zones_sensibles_lues_dans_le_profil():
+    requis = required_labels(
+        ["src/exemple/calcul/somme.py", "src/exemple/web/ecran.py", "specs/profil-usine.yaml"]
+    )
+    assert requis == {
+        "sensible:calcul": ["src/exemple/calcul/somme.py"],
+        "sensible:profil": ["specs/profil-usine.yaml"],
+    }
+
+
+@pytest.mark.req("REQ-USINE-014")
+def test_prefixe_d_interface_lu_dans_le_profil():
+    assert choisir_correction("PR Code : REQ-IHM-001 — écran", []) == SONNET
+    assert choisir_correction("PR Code : REQ-CALC-001 — somme", []) == OPUS
+    impact = {"exigences": [{"id": "REQ-IHM-001", "module": "ecrans"}], "sensibles": []}
+    assert choisir_implementation(impact) == SONNET

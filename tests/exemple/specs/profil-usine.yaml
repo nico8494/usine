@@ -1,0 +1,24 @@
+# Profil d'usine de l'application d'essai (niveau « usine de l'application », verrouillé).
+application: Exemple
+depot: nico8494/exemple
+code: src/exemple/
+interface:
+  prefixe: REQ-IHM
+  chemins: [src/exemple/web/, tests/web/]
+zones_sensibles:
+  schema:
+    chemins: [migrations/, src/exemple/db/]
+    normes: false
+  calcul:
+    chemins: [src/exemple/calcul/]
+    normes: true
+  infra:
+    chemins: [infra/, deploy/, Dockerfile]
+    normes: false
+expert:
+  actif: true
+  role: expert du domaine de l'application d'essai
+  contexte: application d'essai, sans usage réel
+  sources: [https://www.legifrance.gouv.fr]
+historique:
+  - "2026-12-26 : création (source : décision de Nicolas du 26/12/2026)"
