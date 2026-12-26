@@ -11,12 +11,19 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from profil import charger  # noqa: E402
+from profil import ZONES_FIXES, charger  # noqa: E402
 
 
 def zones() -> dict[str, list[str]]:
-    """Zones sensibles du profil d'usine de l'application, plus harness et profil (fixes)."""
-    return charger().toutes_les_zones()
+    """Zones sensibles du profil d'usine de l'application, plus harness et profil (fixes).
+
+    Sans profil (premier branchement d'une application, base antérieure à son profil) : zones
+    fixes seulement ; la PR qui crée le profil touche le harness, donc reste sensible.
+    """
+    try:
+        return charger().toutes_les_zones()
+    except FileNotFoundError:
+        return {f"sensible:{nom}": list(chemins) for nom, chemins in ZONES_FIXES.items()}
 
 
 def _dans(chemin: str, motif: str) -> bool:

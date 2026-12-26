@@ -97,3 +97,14 @@ def test_revision_du_profil_exige_label_et_historique():
     assert verifier_revision(avant, None, set())[0].endswith("déclarer son profil d'usine")
     invalide = yaml.safe_dump(_avec(zones_sensibles={}), allow_unicode=True)
     assert verifier_revision(avant, invalide, {"profil:revision"}) != []
+
+
+@pytest.mark.req("REQ-USINE-014")
+def test_sans_profil_seules_les_zones_fixes_s_appliquent(tmp_path, monkeypatch):
+    """Premier branchement : la base de la PR n'a pas encore de profil d'usine."""
+    monkeypatch.setenv("USINE_APP", str(tmp_path))
+    assert required_labels([".github/workflows/ci.yml", "specs/profil-usine.yaml"]) == {
+        "sensible:harness": [".github/workflows/ci.yml"],
+        "sensible:profil": ["specs/profil-usine.yaml"],
+    }
+    assert not required_labels(["src/app/calcul.py"])

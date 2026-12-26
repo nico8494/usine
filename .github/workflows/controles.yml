@@ -54,7 +54,7 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: ${{ inputs.python }}
-      - run: pip install -e ".[dev]" -e .usine
+      - run: pip install -e ".[dev]" pyyaml
       - name: Base de test
         if: inputs.postgres
         env:
@@ -93,7 +93,7 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: ${{ inputs.python }}
-      - run: pip install -e ".[dev]" -e .usine
+      - run: pip install -e ".[dev]" pyyaml
       - name: Base de test
         if: inputs.postgres
         env:
@@ -228,6 +228,7 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: ${{ inputs.python }}
+      - run: pip install pyyaml
       - name: Zones sensibles et labels
         env:
           BASE_SHA: ${{ github.event.pull_request.base.sha }}

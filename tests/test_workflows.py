@@ -68,3 +68,26 @@ def test_chaque_modele_ne_passe_que_des_entrees_declarees_par_l_usine():
         declarees = set(_charger(chemin)["on"]["workflow_call"]["inputs"])
         (job,) = _charger(MODELES / chemin.name)["jobs"].values()
         assert set(job.get("with") or {}) <= declarees, chemin.name
+
+
+@pytest.mark.req("REQ-USINE-015")
+def test_chaque_job_qui_lance_un_script_de_l_usine_installe_pyyaml():
+    """Leçon du premier branchement (26/12/2026) : l'usine n'est pas un paquet installable."""
+    for chemin in REUTILISABLES:
+        for nom, job in _charger(chemin)["jobs"].items():
+            textes = [str(e.get("run", "")) for e in job.get("steps", [])]
+            assert not any("-e .usine" in t for t in textes), (chemin.name, nom)
+            if any("python .usine/scripts/" in t for t in textes):
+                assert any(
+                    "pip install" in t and ("pyyaml" in t or '".[dev]"' in t) for t in textes
+                ), (chemin.name, nom)
+
+
+@pytest.mark.req("REQ-USINE-015")
+def test_le_relecteur_ne_touche_au_depot_que_pour_une_pr_de_l_usine():
+    """Sans dépôt extrait (PR humaine), aucune étape ne lit ni n'écrit dans `.git` ou `.usine`."""
+    (job,) = _charger(RACINE / ".github/workflows/usine-relit.yml")["jobs"].values()
+    for etape in job["steps"]:
+        texte = str(etape.get("run", "")) + str((etape.get("with") or {}).get("path", ""))
+        if ".git/" in texte or ".usine" in texte:
+            assert "claude[bot]" in str(etape.get("if", "")), etape.get("name")
