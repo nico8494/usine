@@ -1,0 +1,84 @@
+name: Approbation (workflow réutilisable)
+
+# Contrôle « approbation-nicolas » : une PR d'agent qui touche une zone sensible du profil
+# d'usine ne peut être mergée qu'avec l'approbation du propriétaire sur son dernier commit.
+
+on:
+  workflow_call:
+    inputs:
+      version:
+        description: "Version de l'usine (étiquette ou branche du dépôt nico8494/usine)"
+        type: string
+        default: v1
+      python:
+        type: string
+        default: "3.12"
+    secrets:
+      CLAUDE_CODE_OAUTH_TOKEN:
+        required: false
+      USINE_TOKEN:
+        description: "Jeton en lecture sur nico8494/usine (dépôt privé)"
+        required: false
+
+permissions:
+  contents: read
+
+env:
+  USINE_APP: ${{ github.workspace }}
+  # Les tests de l'usine ne sont pas ceux de l'application.
+  PYTEST_ADDOPTS: --ignore=.usine
+
+jobs:
+  approbation-nicolas:
+    # File de fusion : la PR a déjà été approuvée avant d'entrer dans la file.
+    if: github.event_name != 'merge_group'
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      pull-requests: read
+      actions: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.base.sha }}
+          fetch-depth: 0
+      - name: Usine (version appelée)
+        uses: actions/checkout@v4
+        with:
+          repository: nico8494/usine
+          ref: ${{ inputs.version }}
+          path: .usine
+          token: ${{ secrets.USINE_TOKEN || github.token }}
+      # L'usine et ses commandes copiées ne font jamais partie d'un commit de l'application.
+      - name: Usine hors du dépôt de l'application
+        run: printf '.usine/\n.claude/commands/\n.claude/hooks/\n.claude/settings.json\n' >> .git/info/exclude
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ inputs.python }}
+      - name: Revues et fichiers de la PR
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.pull_request.number }}
+        run: |
+          gh api --paginate "repos/${{ github.repository }}/pulls/$PR/reviews" --jq '.[]' \
+            | python3 -c 'import json,sys; print(json.dumps([json.loads(l) for l in sys.stdin if l.strip()]))' > revues.json
+          gh api --paginate "repos/${{ github.repository }}/pulls/$PR/files" --jq '.[].filename' > changed.txt
+      - name: Contrôle
+        env:
+          GH_TOKEN: ${{ github.token }}
+          AUTEUR: ${{ github.event.pull_request.user.login }}
+          SHA: ${{ github.event.pull_request.head.sha }}
+          BASE: ${{ github.event.pull_request.base.sha }}
+        run: python .usine/scripts/check_approbation.py changed.txt "$AUTEUR" revues.json "$SHA" "$BASE"
+      # GitHub retient le résultat du lancement déclenché à l'ouverture de la PR : après une
+      # approbation valide, on relance ce lancement pour qu'il constate l'approbation à son tour.
+      - name: Relance du contrôle initial
+        if: github.event_name == 'pull_request_review'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          for id in $(gh api "repos/${{ github.repository }}/actions/workflows/approbation.yml/runs?head_sha=$SHA&event=pull_request" \
+              --jq '.workflow_runs[] | select(.status == "completed" and .conclusion != "success") | .id'); do
+            gh api -X POST "repos/${{ github.repository }}/actions/runs/$id/rerun"
+          done

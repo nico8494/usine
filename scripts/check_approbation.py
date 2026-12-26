@@ -24,8 +24,17 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from check_sensitive_paths import required_labels  # noqa: E402
+from profil import charger as _charger_profil
 
-PROPRIETAIRE = "nico8494"
+
+def _proprietaire() -> str:
+    try:
+        return _charger_profil().proprietaire
+    except FileNotFoundError:
+        return "nico8494"
+
+
+PROPRIETAIRE = _proprietaire()
 
 
 def verifier(

@@ -1,0 +1,262 @@
+name: Contrôles de l'usine (workflow réutilisable)
+
+# Contrôles communs d'une PR : lint, tests, traçabilité, specs, fondation, secrets, zones
+# sensibles (lues dans le profil d'usine) et périmètre. Les contrôles propres à la pile de
+# l'application (ressources d'interface…) restent dans son dépôt.
+on:
+  workflow_call:
+    inputs:
+      version:
+        description: "Version de l'usine (étiquette ou branche du dépôt nico8494/usine)"
+        type: string
+        default: v1
+      python:
+        type: string
+        default: "3.12"
+      postgres:
+        description: "Base PostgreSQL 16 jetable pour les tests de l'application"
+        type: boolean
+        default: false
+      variable_base:
+        description: "Nom de la variable d'environnement qui reçoit l'URL de la base de test"
+        type: string
+        default: TEST_DATABASE_URL
+    secrets:
+      CLAUDE_CODE_OAUTH_TOKEN:
+        required: false
+      USINE_TOKEN:
+        description: "Jeton en lecture sur nico8494/usine (dépôt privé)"
+        required: false
+
+permissions:
+  contents: read
+
+env:
+  USINE_APP: ${{ github.workspace }}
+  # Les tests de l'usine ne sont pas ceux de l'application.
+  PYTEST_ADDOPTS: --ignore=.usine
+
+jobs:
+  lint:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Usine (version appelée)
+        uses: actions/checkout@v4
+        with:
+          repository: nico8494/usine
+          ref: ${{ inputs.version }}
+          path: .usine
+          token: ${{ secrets.USINE_TOKEN || github.token }}
+      # L'usine et ses commandes copiées ne font jamais partie d'un commit de l'application.
+      - name: Usine hors du dépôt de l'application
+        run: printf '.usine/\n.claude/commands/\n.claude/hooks/\n.claude/settings.json\n' >> .git/info/exclude
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ inputs.python }}
+      - run: pip install -e ".[dev]" -e .usine
+      - name: Base de test
+        if: inputs.postgres
+        env:
+          VARIABLE: ${{ inputs.variable_base }}
+        run: echo "$VARIABLE=postgresql://usine:usine@localhost:5432/usine_test" >> "$GITHUB_ENV"
+      - run: ruff check .
+      - run: ruff format --check .
+
+  tests:
+    runs-on: ubuntu-24.04
+    # Base PostgreSQL 16 jetable pour les tests du moteur (REQ-MOT-007).
+    services:
+      postgres:
+        # Image vide : pas de base (application sans PostgreSQL).
+        image: ${{ inputs.postgres && 'postgres:16' || '' }}
+        env:
+          POSTGRES_USER: usine
+          POSTGRES_PASSWORD: usine
+          POSTGRES_DB: usine_test
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U usine" --health-interval 5s --health-timeout 5s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Usine (version appelée)
+        uses: actions/checkout@v4
+        with:
+          repository: nico8494/usine
+          ref: ${{ inputs.version }}
+          path: .usine
+          token: ${{ secrets.USINE_TOKEN || github.token }}
+      # L'usine et ses commandes copiées ne font jamais partie d'un commit de l'application.
+      - name: Usine hors du dépôt de l'application
+        run: printf '.usine/\n.claude/commands/\n.claude/hooks/\n.claude/settings.json\n' >> .git/info/exclude
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ inputs.python }}
+      - run: pip install -e ".[dev]" -e .usine
+      - name: Base de test
+        if: inputs.postgres
+        env:
+          VARIABLE: ${{ inputs.variable_base }}
+        run: echo "$VARIABLE=postgresql://usine:usine@localhost:5432/usine_test" >> "$GITHUB_ENV"
+      - run: pytest -q
+
+  traceability:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Usine (version appelée)
+        uses: actions/checkout@v4
+        with:
+          repository: nico8494/usine
+          ref: ${{ inputs.version }}
+          path: .usine
+          token: ${{ secrets.USINE_TOKEN || github.token }}
+      # L'usine et ses commandes copiées ne font jamais partie d'un commit de l'application.
+      - name: Usine hors du dépôt de l'application
+        run: printf '.usine/\n.claude/commands/\n.claude/hooks/\n.claude/settings.json\n' >> .git/info/exclude
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ inputs.python }}
+      - run: pip install pyyaml
+      - name: Traçabilité (stricte pour les exigences planifiées par la PR)
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          if [ -n "$BASE_SHA" ]; then
+            git diff --name-only --diff-filter=ACMR "$BASE_SHA" "$HEAD_SHA" > changed.txt
+            python .usine/scripts/check_traceability.py changed.txt
+          else
+            python .usine/scripts/check_traceability.py
+          fi
+
+  specs:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Usine (version appelée)
+        uses: actions/checkout@v4
+        with:
+          repository: nico8494/usine
+          ref: ${{ inputs.version }}
+          path: .usine
+          token: ${{ secrets.USINE_TOKEN || github.token }}
+      # L'usine et ses commandes copiées ne font jamais partie d'un commit de l'application.
+      - name: Usine hors du dépôt de l'application
+        run: printf '.usine/\n.claude/commands/\n.claude/hooks/\n.claude/settings.json\n' >> .git/info/exclude
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ inputs.python }}
+      - run: pip install pyyaml
+      - name: Format des specs
+        run: python .usine/scripts/check_specs.py
+      - name: Schéma d'architecture à jour
+        run: python .usine/scripts/gen_architecture.py --check
+
+  fondation:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Usine (version appelée)
+        uses: actions/checkout@v4
+        with:
+          repository: nico8494/usine
+          ref: ${{ inputs.version }}
+          path: .usine
+          token: ${{ secrets.USINE_TOKEN || github.token }}
+      # L'usine et ses commandes copiées ne font jamais partie d'un commit de l'application.
+      - name: Usine hors du dépôt de l'application
+        run: printf '.usine/\n.claude/commands/\n.claude/hooks/\n.claude/settings.json\n' >> .git/info/exclude
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ inputs.python }}
+      - run: pip install pyyaml
+      - name: Révision lourde de la fondation (REQ-USINE-010)
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          LABELS: ${{ join(github.event.pull_request.labels.*.name, ',') }}
+        run: python .usine/scripts/check_fondation.py "$BASE_SHA" "$LABELS"
+
+  secrets:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Usine (version appelée)
+        uses: actions/checkout@v4
+        with:
+          repository: nico8494/usine
+          ref: ${{ inputs.version }}
+          path: .usine
+          token: ${{ secrets.USINE_TOKEN || github.token }}
+      # L'usine et ses commandes copiées ne font jamais partie d'un commit de l'application.
+      - name: Usine hors du dépôt de l'application
+        run: printf '.usine/\n.claude/commands/\n.claude/hooks/\n.claude/settings.json\n' >> .git/info/exclude
+      - name: Recherche de secrets (gitleaks)
+        run: |
+          docker run --rm -v "$PWD:/repo" zricethezav/gitleaks:v8.24.3 detect --source /repo --redact --verbose
+
+  sensitive-paths:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Usine (version appelée)
+        uses: actions/checkout@v4
+        with:
+          repository: nico8494/usine
+          ref: ${{ inputs.version }}
+          path: .usine
+          token: ${{ secrets.USINE_TOKEN || github.token }}
+      # L'usine et ses commandes copiées ne font jamais partie d'un commit de l'application.
+      - name: Usine hors du dépôt de l'application
+        run: printf '.usine/\n.claude/commands/\n.claude/hooks/\n.claude/settings.json\n' >> .git/info/exclude
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ inputs.python }}
+      - name: Zones sensibles et labels
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          LABELS: ${{ join(github.event.pull_request.labels.*.name, ',') }}
+        run: |
+          git diff --name-only "$BASE_SHA" "$HEAD_SHA" > changed.txt
+          python .usine/scripts/check_sensitive_paths.py changed.txt "$LABELS"
+
+  perimetre:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Usine (version appelée)
+        uses: actions/checkout@v4
+        with:
+          repository: nico8494/usine
+          ref: ${{ inputs.version }}
+          path: .usine
+          token: ${{ secrets.USINE_TOKEN || github.token }}
+      # L'usine et ses commandes copiées ne font jamais partie d'un commit de l'application.
+      - name: Usine hors du dépôt de l'application
+        run: printf '.usine/\n.claude/commands/\n.claude/hooks/\n.claude/settings.json\n' >> .git/info/exclude
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ inputs.python }}
+      - run: pip install pyyaml
+      - name: Fichiers modifiés dans le plan de la PR
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          git diff --name-only --diff-filter=ACMR "$BASE_SHA" "$HEAD_SHA" > changed.txt
+          python .usine/scripts/check_perimeter.py changed.txt

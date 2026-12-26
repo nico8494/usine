@@ -1,0 +1,20 @@
+name: Usine — relit
+
+on:
+  merge_group:
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
+
+permissions:
+  contents: read
+  pull-requests: write
+  issues: write
+  id-token: write
+
+jobs:
+  usine:
+    uses: nico8494/usine/.github/workflows/usine-relit.yml@v1
+    with:
+      version: v1
+      postgres: false
+    secrets: inherit

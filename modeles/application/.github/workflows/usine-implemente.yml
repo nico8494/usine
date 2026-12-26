@@ -1,0 +1,40 @@
+name: Usine — implémente
+
+# Appel de l'usine commune (nico8494/usine). Ne contient que les déclencheurs et la version.
+on:
+  push:
+    branches: [main]
+    paths: ["specs/**"]
+  workflow_dispatch:
+    inputs:
+      base: {description: "Révision de base du calcul d'impact", required: false}
+      pr: {description: "PR de l'usine à corriger", required: false}
+      consignes: {description: "Consignes de Nicolas", required: false}
+      cible: {description: "Révision cible du calcul d'impact", required: false}
+      lot: {description: "auto, metier, interface ou tout", required: false}
+      exigences: {description: "Correction directe : exigences validées, séparées par des virgules", required: false}
+
+concurrency:
+  group: usine-${{ github.event_name }}
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+  pull-requests: write
+  issues: write
+  id-token: write
+  actions: write
+
+jobs:
+  usine:
+    uses: nico8494/usine/.github/workflows/usine-implemente.yml@v1
+    with:
+      base: ${{ inputs.base }}
+      pr: ${{ inputs.pr }}
+      consignes: ${{ inputs.consignes }}
+      cible: ${{ inputs.cible }}
+      lot: ${{ inputs.lot }}
+      exigences: ${{ inputs.exigences }}
+      version: v1
+      postgres: false
+    secrets: inherit
