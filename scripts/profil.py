@@ -52,6 +52,7 @@ class Profil:
     zones: dict[str, Zone] = field(default_factory=dict)
     expert: dict = field(default_factory=dict)
     historique: list[str] = field(default_factory=list)
+    proprietaire: str = ""
 
     @property
     def zones_normees(self) -> set[str]:
@@ -84,6 +85,8 @@ def lire(texte: str) -> Profil:
         },
         expert=donnees.get("expert") or {"actif": False},
         historique=[str(h) for h in donnees.get("historique") or []],
+        # Valide les specs et approuve les PR sensibles ; par défaut, le titulaire du dépôt.
+        proprietaire=str(donnees.get("proprietaire") or donnees["depot"].split("/")[0]),
     )
 
 

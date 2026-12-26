@@ -14,15 +14,26 @@ import subprocess
 import sys
 from pathlib import Path
 
-RACINE = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from profil import charger as _charger_profil  # noqa: E402
+from profil import racine_app  # noqa: E402
+
+RACINE = racine_app()
 NORMES = RACINE / "specs" / "referentiel" / "NORMES.md"
-SITES_OFFICIELS = (
-    "legifrance.gouv.fr",
-    "bofip.impots.gouv.fr",
-    "impots.gouv.fr",
-    "anc.gouv.fr",
-    "economie.gouv.fr",
-)
+
+
+def _sites_du_profil() -> tuple[str, ...]:
+    """REQ-USINE-012 : sites des sources déclarées dans le profil d'expert de l'application."""
+    from urllib.parse import urlparse
+
+    try:
+        sources = _charger_profil(RACINE).expert.get("sources") or []
+    except (FileNotFoundError, ValueError):
+        return ()
+    return tuple(sorted({urlparse(s).netloc.lower().removeprefix("www.") for s in sources}))
+
+
+SITES_OFFICIELS = _sites_du_profil()
 
 CATEGORIES = (
     ("contraire_norme", "Contraire à la norme"),

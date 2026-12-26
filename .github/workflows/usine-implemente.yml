@@ -1,0 +1,318 @@
+name: Usine — implémente (workflow réutilisable)
+
+# Appelé par le workflow « Usine — implémente » de chaque application (fichier court, voir
+# modeles/application/). L'application garde ses déclencheurs (push sur specs/, lancement par la
+# console) et sa file d'attente ; ce fichier porte toute la logique, commune à toutes les
+# applications. Le contexte (github.event_name, github.sha…) est celui de l'application.
+on:
+  workflow_call:
+    inputs:
+      base: {type: string, required: false, default: ""}
+      pr: {type: string, required: false, default: ""}
+      consignes: {type: string, required: false, default: ""}
+      cible: {type: string, required: false, default: ""}
+      lot: {type: string, required: false, default: ""}
+      exigences: {type: string, required: false, default: ""}
+      version:
+        description: "Version de l'usine (étiquette ou branche du dépôt nico8494/usine)"
+        type: string
+        default: v1
+      python:
+        type: string
+        default: "3.12"
+      postgres:
+        description: "Base PostgreSQL 16 jetable pour les tests de l'application"
+        type: boolean
+        default: false
+      variable_base:
+        description: "Nom de la variable d'environnement qui reçoit l'URL de la base de test"
+        type: string
+        default: TEST_DATABASE_URL
+      outils:
+        description: "Outils Bash supplémentaires autorisés à l'agent, séparés par des virgules"
+        type: string
+        default: ""
+    secrets:
+      CLAUDE_CODE_OAUTH_TOKEN:
+        required: true
+      USINE_TOKEN:
+        description: "Jeton en lecture sur nico8494/usine (dépôt privé)"
+        required: false
+
+permissions:
+  contents: read
+
+env:
+  USINE_APP: ${{ github.workspace }}
+  # Les tests de l'usine ne sont pas ceux de l'application.
+  PYTEST_ADDOPTS: --ignore=.usine
+
+jobs:
+  declenche:
+    # « [usine:skip] » dans le titre de la PR de spec (repris par le squash) : pas d'agent.
+    if: github.event_name == 'push' && !contains(github.event.head_commit.message, '[usine:skip]')
+    runs-on: ubuntu-24.04
+    permissions:
+      actions: write
+    steps:
+      - name: Relance en workflow_dispatch
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BASE: ${{ github.event.before }}
+          # Correctif v1 : la cible est fixée au moment du merge. Sans elle, un lancement mis en
+          # file calculait l'impact jusqu'au main du moment et recodait des specs mergées
+          # entre-temps avec « [usine:skip] » (PR 144 → 147, PR 146 → 150, 21/12/2026).
+          CIBLE: ${{ github.sha }}
+        run: gh workflow run usine-implemente.yml --repo "${{ github.repository }}" --ref main -f base="$BASE" -f cible="$CIBLE"
+
+  impact:
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-24.04
+    env:
+      USINE_APP: ${{ github.workspace }}
+    outputs:
+      a_implementer: ${{ steps.impact.outputs.a_implementer }}
+      impact: ${{ steps.impact.outputs.impact }}
+      modele: ${{ steps.modele.outputs.modele }}
+      suite: ${{ steps.impact.outputs.suite }}
+      base_sha: ${{ steps.impact.outputs.base_sha }}
+      cible_sha: ${{ steps.impact.outputs.cible_sha }}
+      branche: ${{ steps.impact.outputs.branche }}
+    permissions:
+      contents: read
+      pull-requests: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Usine (version appelée)
+        uses: actions/checkout@v4
+        with:
+          repository: nico8494/usine
+          ref: ${{ inputs.version }}
+          path: .usine
+          token: ${{ secrets.USINE_TOKEN || github.token }}
+      # L'usine et ses commandes copiées ne font jamais partie d'un commit de l'application.
+      - name: Usine hors du dépôt de l'application
+        run: printf '.usine/\n.claude/commands/\n.claude/hooks/\n.claude/settings.json\n' >> .git/info/exclude
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ inputs.python }}
+      - run: pip install pyyaml
+      - name: Calcul d'impact
+        id: impact
+        env:
+          BASE: ${{ inputs.base || 'HEAD~1' }}
+          CIBLE: ${{ inputs.cible || 'HEAD' }}
+          LOT: ${{ inputs.lot || 'auto' }}
+          PR: ${{ inputs.pr }}
+          EXIGENCES: ${{ inputs.exigences }}
+        run: |
+          if [ -n "$PR" ]; then
+            echo '{"correction": true}' > impact.json
+            echo "a_implementer=true" >> "$GITHUB_OUTPUT"
+          elif [ -n "$EXIGENCES" ]; then
+            # REQ-USINE-013 (décision de Nicolas du 20/12/2026) : correction directe d'un écart du
+            # code à des exigences validées, sans PR Spec ; Sonnet si elles sont toutes
+            # d'interface, sans zone sensible.
+            python .usine/scripts/choix_modele.py --directe "$EXIGENCES" > impact.json
+            python - >> "$GITHUB_OUTPUT" <<'FIN'
+          import json
+          i = json.load(open("impact.json"))
+          print(f"a_implementer={str(i['a_implementer']).lower()}")
+          print("suite=")
+          premier = (i["exigences"] or [{"id": "aucune"}])[0]["id"].lower()
+          print(f"branche=usine/correctif-{premier}")
+          FIN
+          else
+            # REQ-USINE-013 : un impact qui mêle métier et interface part en deux PR Code, le lot
+            # métier d'abord ; le lot interface est lancé au merge du premier (usine-suite.yml).
+            python .usine/scripts/impact.py "$BASE" "$CIBLE" > impact_complet.json
+            python .usine/scripts/choix_modele.py --lot "$LOT" impact_complet.json > impact.json
+            python - >> "$GITHUB_OUTPUT" <<'FIN'
+          import json
+          i = json.load(open("impact.json"))
+          print(f"a_implementer={str(i['a_implementer']).lower()}")
+          print(f"suite={i['suite']}")
+          premier = (i["exigences"] or [{"id": "aucune"}])[0]["id"].lower()
+          print(f"branche=usine/{premier}")
+          FIN
+            echo "base_sha=$(git rev-parse "$BASE")" >> "$GITHUB_OUTPUT"
+            echo "cible_sha=$(git rev-parse "$CIBLE")" >> "$GITHUB_OUTPUT"
+          fi
+          {
+            echo "impact<<FIN_IMPACT"
+            cat impact.json
+            echo "FIN_IMPACT"
+          } >> "$GITHUB_OUTPUT"
+          cat impact.json >> "$GITHUB_STEP_SUMMARY"
+      # REQ-USINE-013 : Sonnet pour une PR d'interface sans zone sensible (implémentation ou
+      # correction directe), Opus sinon.
+      - name: Choix du modèle
+        id: modele
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ inputs.pr }}
+        run: |
+          if [ -n "$PR" ]; then
+            TITRE=$(gh pr view "$PR" --repo "${{ github.repository }}" --json title --jq .title)
+            LABELS=$(gh pr view "$PR" --repo "${{ github.repository }}" --json labels --jq '[.labels[].name]|join(",")')
+            MODELE=$(python .usine/scripts/choix_modele.py --correction "$TITRE" "$LABELS")
+          else
+            MODELE=$(python .usine/scripts/choix_modele.py impact.json)
+          fi
+          echo "modele=$MODELE" >> "$GITHUB_OUTPUT"
+          echo "Modèle de l'implémenteur : $MODELE" >> "$GITHUB_STEP_SUMMARY"
+
+  implemente:
+    needs: impact
+    if: needs.impact.outputs.a_implementer == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    # Base PostgreSQL 16 jetable : l'agent exécute les tests du moteur avant d'ouvrir sa PR.
+    services:
+      postgres:
+        # Image vide : pas de base (application sans PostgreSQL).
+        image: ${{ inputs.postgres && 'postgres:16' || '' }}
+        env:
+          POSTGRES_USER: usine
+          POSTGRES_PASSWORD: usine
+          POSTGRES_DB: usine_test
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U usine" --health-interval 5s --health-timeout 5s
+          --health-retries 10
+    env:
+      USINE_APP: ${{ github.workspace }}
+    permissions:
+      contents: write
+      pull-requests: write
+      issues: write
+      id-token: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Usine (version appelée)
+        uses: actions/checkout@v4
+        with:
+          repository: nico8494/usine
+          ref: ${{ inputs.version }}
+          path: .usine
+          token: ${{ secrets.USINE_TOKEN || github.token }}
+      # L'usine et ses commandes copiées ne font jamais partie d'un commit de l'application.
+      - name: Usine hors du dépôt de l'application
+        run: printf '.usine/\n.claude/commands/\n.claude/hooks/\n.claude/settings.json\n' >> .git/info/exclude
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ inputs.python }}
+      - run: pip install -e ".[dev]" -e .usine
+      - name: Base de test et commandes de l'usine
+        env:
+          VARIABLE: ${{ inputs.variable_base }}
+          POSTGRES: ${{ inputs.postgres }}
+        run: |
+          if [ "$POSTGRES" = "true" ]; then
+            echo "$VARIABLE=postgresql://usine:usine@localhost:5432/usine_test" >> "$GITHUB_ENV"
+          fi
+          # Commandes, garde et réglages des agents : ceux de l'usine, à la version appelée.
+          mkdir -p .claude
+          cp -r .usine/.claude/commands .usine/.claude/hooks .claude/
+          cp .usine/.claude/settings.json .claude/settings.json
+      # Garde « branche sans PR » (PR Harness du 19/12/2026) : heure de début, pour ne regarder
+      # que les branches poussées par cette session.
+      - name: Début de la session
+        id: debut
+        run: echo "epoch=$(date -u +%s)" >> "$GITHUB_OUTPUT"
+      - name: Agent implémenteur
+        id: agent
+        uses: anthropics/claude-code-action@v1
+        env:
+          USINE_ROLE: usine
+          # La suite pytest dure environ 4 minutes (855 tests au 15/12/2026) : délai d'une
+          # commande porté à 10 minutes, plafond 15, pour qu'elle tourne au premier plan. En
+          # arrière-plan, la session s'arrêtait en attendant le résultat et le travail non
+          # commité était perdu (PR 98, 15/12/2026).
+          BASH_DEFAULT_TIMEOUT_MS: "600000"
+          BASH_MAX_TIMEOUT_MS: "900000"
+        with:
+          claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          # Rapport de session (actions de l'agent) dans le résumé du job, pour diagnostiquer un
+          # arrêt sans résultat. show_full_output n'est pas utilisé : il exposerait les sorties brutes.
+          display_report: "true"
+          # Le lancement après merge d'une spec est relayé par la tâche « declenche » (robot
+          # github-actions) : lui seul est autorisé, aucun autre robot.
+          allowed_bots: "github-actions"
+          prompt: |
+            /implementer
+            PR à corriger : ${{ inputs.pr || 'aucune' }}
+            Lot : ${{ inputs.pr && 'correction' || inputs.exigences && 'directe' || inputs.lot || 'auto' }} (voir « Lot » dans /implementer)
+            Consignes de Nicolas : ${{ inputs.consignes || 'aucune' }}
+            Impact calculé :
+            ${{ needs.impact.outputs.impact }}
+          claude_args: >-
+            --model ${{ needs.impact.outputs.modele }}
+            --max-turns 160
+            --allowedTools "Edit,Write,Read,Glob,Grep,Bash(pip install:*),Bash(pytest:*),Bash(ruff:*),Bash(python -m pytest:*),Bash(python -m ruff:*),Bash(python .usine/scripts/check_specs.py:*),Bash(python .usine/scripts/check_traceability.py:*),Bash(python .usine/scripts/check_perimeter.py:*),Bash(python .usine/scripts/gen_architecture.py:*),Bash(python .usine/scripts/impact.py:*),Bash(git:*),Bash(gh pr create:*),Bash(gh pr view:*),Bash(gh pr edit:*),Bash(gh pr comment:*),Bash(gh pr merge:*)${{ inputs.outils && format(',{0}', inputs.outils) || '' }}"
+      # Garde « branche sans PR » (PR Harness du 19/12/2026, décision de Nicolas) : le 19/12/2026,
+      # l'agent a poussé usine/req-ihm-015 et s'est déclaré en succès sans ouvrir la PR ; le run
+      # était vert et rien n'avançait. Toute branche usine/… poussée pendant cette session doit
+      # avoir une PR (ouverte, brouillon ou fermée) ; sinon le run échoue avec le nom de la branche.
+      - name: Garde — branche poussée sans PR
+        if: always() && !inputs.pr
+        env:
+          GH_TOKEN: ${{ github.token }}
+          DEBUT: ${{ steps.debut.outputs.epoch }}
+        run: |
+          git fetch --quiet origin '+refs/heads/usine/*:refs/remotes/origin/usine/*' || true
+          orphelines=""
+          for ref in $(git for-each-ref --format='%(refname:short)' refs/remotes/origin/usine/); do
+            date_commit=$(git log -1 --format=%ct "$ref")
+            [ "$date_commit" -ge "${DEBUT:-0}" ] || continue
+            branche=${ref#origin/}
+            nb=$(gh pr list --repo "${{ github.repository }}" --head "$branche" --state all --json number --jq 'length')
+            [ "$nb" -gt 0 ] || orphelines="$orphelines $branche"
+          done
+          if [ -n "$orphelines" ]; then
+            echo "Branche poussée sans PR :$orphelines — l'agent s'est arrêté avant gh pr create. Ouvrir la PR depuis la console ou relancer l'usine." | tee -a "$GITHUB_STEP_SUMMARY"
+            echo "::error::Branche poussée sans PR :$orphelines"
+            exit 1
+          fi
+          echo "Garde : toute branche poussée par la session a sa PR." >> "$GITHUB_STEP_SUMMARY"
+      # REQ-USINE-013 : lot métier d'un impact mixte : la PR Code reçoit le label suite:interface
+      # et un commentaire qui porte base et cible ; son merge lance le lot interface.
+      - name: Annonce du lot interface
+        if: always() && needs.impact.outputs.suite == 'interface'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BRANCHE: ${{ needs.impact.outputs.branche }}
+          BASE_SHA: ${{ needs.impact.outputs.base_sha }}
+          CIBLE_SHA: ${{ needs.impact.outputs.cible_sha }}
+        run: |
+          PR=$(gh pr list --repo "${{ github.repository }}" --head "$BRANCHE" --state open --json number --jq '.[0].number')
+          if [ -z "$PR" ]; then
+            echo "Lot interface à lancer à la main : aucune PR ouverte sur $BRANCHE (base $BASE_SHA, cible $CIBLE_SHA)" >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          gh label create "suite:interface" --repo "${{ github.repository }}" --color 0E8A16 \
+            --description "Le merge lance le lot interface de la même spec (REQ-USINE-013)" --force
+          gh pr edit "$PR" --repo "${{ github.repository }}" --add-label "suite:interface"
+          gh pr comment "$PR" --repo "${{ github.repository }}" --body "Lot métier d'une spec qui touche aussi l'interface : son merge lancera le lot interface (REQ-USINE-013).
+          <!-- suite-interface base=$BASE_SHA cible=$CIBLE_SHA -->"
+      # REQ-USINE-013 : mesure de chaque session (modèle, tours, durée) dans le résumé du job.
+      - name: Mesure de la session
+        if: always()
+        env:
+          EXECUTION: ${{ steps.agent.outputs.execution_file }}
+          MODELE: ${{ needs.impact.outputs.modele }}
+        run: |
+          python - <<'FIN' >> "$GITHUB_STEP_SUMMARY"
+          import json, os
+          chemin = os.environ.get("EXECUTION") or ""
+          res = {}
+          if chemin and os.path.exists(chemin):
+              messages = json.load(open(chemin))
+              res = next((m for m in reversed(messages) if m.get("type") == "result"), {})
+          minutes = round((res.get("duration_ms") or 0) / 60000, 1)
+          print(f"Mesure : modèle {os.environ['MODELE']}, {res.get('num_turns', '?')} tours, {minutes} min, issue {res.get('subtype', 'inconnue')}")
+          FIN

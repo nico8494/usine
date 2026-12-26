@@ -1,0 +1,23 @@
+name: CI de l'usine
+
+# Contrôles du dépôt de l'usine lui-même (pas un workflow réutilisable).
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  tests:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install "pyyaml>=6" "pytest>=8" "ruff>=0.6"
+      - run: ruff check .
+      - run: ruff format --check .
+      - run: pytest -q

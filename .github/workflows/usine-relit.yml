@@ -1,0 +1,159 @@
+name: Usine — relit (workflow réutilisable)
+
+# Relecture d'une PR de l'usine par un agent distinct de l'implémenteur ; modèle choisi par
+# choix_modele.py --relecture à partir du profil d'usine de l'application.
+
+on:
+  workflow_call:
+    inputs:
+      version:
+        description: "Version de l'usine (étiquette ou branche du dépôt nico8494/usine)"
+        type: string
+        default: v1
+      python:
+        type: string
+        default: "3.12"
+      postgres:
+        description: "Base PostgreSQL 16 jetable pour les tests de l'application"
+        type: boolean
+        default: false
+      variable_base:
+        description: "Nom de la variable d'environnement qui reçoit l'URL de la base de test"
+        type: string
+        default: TEST_DATABASE_URL
+    secrets:
+      CLAUDE_CODE_OAUTH_TOKEN:
+        required: false
+      USINE_TOKEN:
+        description: "Jeton en lecture sur nico8494/usine (dépôt privé)"
+        required: false
+
+permissions:
+  contents: read
+
+env:
+  USINE_APP: ${{ github.workspace }}
+  # Les tests de l'usine ne sont pas ceux de l'application.
+  PYTEST_ADDOPTS: --ignore=.usine
+
+jobs:
+  revue-agent:
+    # File de fusion : la PR a déjà été relue avant d'entrer dans la file.
+    if: github.event_name != 'merge_group'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    # Base PostgreSQL 16 jetable : le relecteur peut exécuter les tests du moteur.
+    services:
+      postgres:
+        # Image vide : pas de base (application sans PostgreSQL).
+        image: ${{ inputs.postgres && 'postgres:16' || '' }}
+        env:
+          POSTGRES_USER: usine
+          POSTGRES_PASSWORD: usine
+          POSTGRES_DB: usine_test
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U usine" --health-interval 5s --health-timeout 5s
+          --health-retries 10
+    permissions:
+      contents: read
+      pull-requests: write
+      issues: write
+      id-token: write
+    steps:
+      - name: PR humaine
+        if: github.event.pull_request.user.login != 'claude[bot]'
+        env:
+          AUTEUR: ${{ github.event.pull_request.user.login }}
+        run: |
+          echo "PR ouverte par $AUTEUR, pas de relecture agent."
+
+      - uses: actions/checkout@v4
+        if: github.event.pull_request.user.login == 'claude[bot]'
+        with:
+          fetch-depth: 0
+      - name: Usine (version appelée)
+        uses: actions/checkout@v4
+        with:
+          repository: nico8494/usine
+          ref: ${{ inputs.version }}
+          path: .usine
+          token: ${{ secrets.USINE_TOKEN || github.token }}
+      # L'usine et ses commandes copiées ne font jamais partie d'un commit de l'application.
+      - name: Usine hors du dépôt de l'application
+        run: printf '.usine/\n.claude/commands/\n.claude/hooks/\n.claude/settings.json\n' >> .git/info/exclude
+
+      - uses: actions/setup-python@v5
+        if: github.event.pull_request.user.login == 'claude[bot]'
+        with:
+          python-version: ${{ inputs.python }}
+
+      - name: Dépendances (tests et contrôles)
+        if: github.event.pull_request.user.login == 'claude[bot]'
+        run: pip install --quiet -e ".[dev]" -e .usine
+      - name: Base de test
+        if: inputs.postgres
+        env:
+          VARIABLE: ${{ inputs.variable_base }}
+        run: echo "$VARIABLE=postgresql://usine:usine@localhost:5432/usine_test" >> "$GITHUB_ENV"
+
+      # REQ-USINE-013 (décision de Nicolas du 20/12/2026) : relecture par Sonnet d'une PR Code qui
+      # ne cite que des exigences REQ-IHM-…, sans label sensible ni fondation, et dont les fichiers
+      # modifiés restent dans l'interface ; Opus sinon.
+      - name: Choix du modèle du relecteur
+        id: modele
+        if: github.event.pull_request.user.login == 'claude[bot]'
+        env:
+          TITRE: ${{ github.event.pull_request.title }}
+          LABELS: ${{ join(github.event.pull_request.labels.*.name, ',') }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: |
+          MODELE=$(git diff --name-only "$BASE_SHA" HEAD | python .usine/scripts/choix_modele.py --relecture "$TITRE" "$LABELS")
+          echo "modele=$MODELE" >> "$GITHUB_OUTPUT"
+          echo "Modèle du relecteur : $MODELE" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Commandes de l'usine
+        run: |
+          mkdir -p .claude
+          cp -r .usine/.claude/commands .usine/.claude/hooks .claude/
+          cp .usine/.claude/settings.json .claude/settings.json
+      - name: Agent relecteur
+        id: relecture
+        if: github.event.pull_request.user.login == 'claude[bot]'
+        uses: anthropics/claude-code-action@v1
+        env:
+          USINE_ROLE: usine
+          # La suite pytest dépasse les 2 minutes par défaut d'une commande (835 tests au
+          # 15/12/2026) : délai porté à 10 minutes, plafond 15.
+          BASH_DEFAULT_TIMEOUT_MS: "600000"
+          BASH_MAX_TIMEOUT_MS: "900000"
+        with:
+          claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          allowed_bots: "claude"
+          # Le relecteur exécute pytest et les scripts de contrôle sur la PR de claude[bot] ;
+          # sans ce réglage, l'action refuse tout code de la PR (auteur sans droit d'écriture
+          # confirmé). Étape déjà limitée aux PR de claude[bot] dans ce dépôt privé.
+          restrict_untrusted_prs: "false"
+          prompt: |
+            /relire ${{ github.event.pull_request.number }}
+          claude_args: >-
+            --model ${{ steps.modele.outputs.modele }}
+            --max-turns 50
+            --allowedTools "Read,Glob,Grep,Bash(git diff:*),Bash(git log:*),Bash(gh pr view:*),Bash(gh pr diff:*),Bash(gh pr comment:*),Bash(pytest:*),Bash(python -m pytest:*),Bash(ruff check:*),Bash(ruff format --check:*),Bash(python .usine/scripts/check_specs.py:*),Bash(python .usine/scripts/check_traceability.py:*),Bash(python .usine/scripts/gen_architecture.py:*),Bash(python .usine/scripts/impact.py:*)"
+            --json-schema '{"type":"object","properties":{"conforme":{"type":"boolean"},"motifs":{"type":"array","items":{"type":"string"}}},"required":["conforme","motifs"]}'
+
+      - name: Verdict
+        if: github.event.pull_request.user.login == 'claude[bot]'
+        env:
+          VERDICT: ${{ steps.relecture.outputs.structured_output }}
+        run: |
+          python3 - <<'PY'
+          import json, os, sys
+          verdict = json.loads(os.environ.get("VERDICT") or "{}")
+          for motif in verdict.get("motifs", []):
+              print(f"- {motif}")
+          if verdict.get("conforme") is not True:
+              print("Relecture : non conforme (ou verdict absent).")
+              sys.exit(1)
+          print("Relecture : conforme.")
+          PY

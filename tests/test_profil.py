@@ -77,3 +77,23 @@ def test_prefixe_d_interface_lu_dans_le_profil():
     assert choisir_correction("PR Code : REQ-CALC-001 — somme", []) == OPUS
     impact = {"exigences": [{"id": "REQ-IHM-001", "module": "ecrans"}], "sensibles": []}
     assert choisir_implementation(impact) == SONNET
+
+
+@pytest.mark.req("REQ-USINE-014")
+def test_revision_du_profil_exige_label_et_historique():
+    from check_profil import verifier as verifier_revision
+
+    avant = yaml.safe_dump(BASE, allow_unicode=True)
+    zone_retiree = _avec(zones_sensibles={"autre": {"chemins": ["src/essai/autre/"]}})
+    sans_histo = yaml.safe_dump(zone_retiree, allow_unicode=True)
+    assert verifier_revision(avant, avant, set()) == []
+    assert verifier_revision(avant, sans_histo, set()) == [
+        "Profil d'usine modifié sans le label « profil:revision »",
+        "Profil d'usine modifié sans nouvelle ligne d'historique datée",
+    ]
+    zone_retiree["historique"] = [*BASE["historique"], "2027-01-05 : zone bourse renommée"]
+    ok = yaml.safe_dump(zone_retiree, allow_unicode=True)
+    assert verifier_revision(avant, ok, {"profil:revision"}) == []
+    assert verifier_revision(avant, None, set())[0].endswith("déclarer son profil d'usine")
+    invalide = yaml.safe_dump(_avec(zones_sensibles={}), allow_unicode=True)
+    assert verifier_revision(avant, invalide, {"profil:revision"}) != []

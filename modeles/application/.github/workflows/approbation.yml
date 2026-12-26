@@ -1,0 +1,20 @@
+name: Approbation
+
+on:
+  merge_group:
+  pull_request:
+    types: [opened, synchronize, reopened]
+  pull_request_review:
+    types: [submitted, dismissed]
+
+permissions:
+  contents: read
+  pull-requests: read
+  actions: write
+
+jobs:
+  usine:
+    uses: nico8494/usine/.github/workflows/approbation.yml@v1
+    with:
+      version: v1
+    secrets: inherit

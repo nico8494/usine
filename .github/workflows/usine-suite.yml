@@ -1,0 +1,53 @@
+name: Usine — lot suivant (workflow réutilisable)
+
+# REQ-USINE-013 : au merge du lot métier d'une spec qui touche aussi l'interface, lance le lot
+# interface de la même spec (workflow « Usine — implémente » de l'application).
+
+on:
+  workflow_call:
+    inputs:
+      version:
+        description: "Version de l'usine (étiquette ou branche du dépôt nico8494/usine)"
+        type: string
+        default: v1
+      python:
+        type: string
+        default: "3.12"
+    secrets:
+      CLAUDE_CODE_OAUTH_TOKEN:
+        required: false
+      USINE_TOKEN:
+        description: "Jeton en lecture sur nico8494/usine (dépôt privé)"
+        required: false
+
+permissions:
+  contents: read
+
+env:
+  USINE_APP: ${{ github.workspace }}
+  # Les tests de l'usine ne sont pas ceux de l'application.
+  PYTEST_ADDOPTS: --ignore=.usine
+
+jobs:
+  lance:
+    if: github.event.pull_request.merged == true && contains(github.event.pull_request.labels.*.name, 'suite:interface')
+    runs-on: ubuntu-24.04
+    permissions:
+      actions: write
+      pull-requests: read
+    steps:
+      - name: Lancement du lot interface
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.pull_request.number }}
+        run: |
+          MARQUE=$(gh api "repos/${{ github.repository }}/issues/$PR/comments" --paginate \
+            --jq '[.[] | select(.user.login == "github-actions[bot]") | .body | capture("suite-interface base=(?<b>[0-9a-f]{40}) cible=(?<c>[0-9a-f]{40})")] | last | "\(.b) \(.c)"')
+          read -r BASE CIBLE <<< "$MARQUE"
+          if [ -z "$BASE" ] || [ "$BASE" = "null" ]; then
+            echo "Marque suite-interface introuvable sur la PR $PR : lancer le lot interface à la main." >> "$GITHUB_STEP_SUMMARY"
+            exit 1
+          fi
+          gh workflow run usine-implemente.yml --repo "${{ github.repository }}" --ref main \
+            -f base="$BASE" -f cible="$CIBLE" -f lot=interface
+          echo "Lot interface lancé (base $BASE, cible $CIBLE)." >> "$GITHUB_STEP_SUMMARY"

@@ -1,0 +1,32 @@
+name: Expert métier
+
+# Ni l'interface ni le profil d'usine ne sont relus par l'expert métier.
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
+    paths:
+      - "specs/**"
+      - "!specs/interface/**"
+      - "!specs/_gabarits/**"
+      - "!specs/profil-usine.yaml"
+  workflow_dispatch:
+    inputs:
+      pr: {description: "Numéro de la PR à expertiser", required: true}
+
+concurrency:
+  group: expertise-${{ github.event.pull_request.number || inputs.pr }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+  pull-requests: write
+  issues: write
+  id-token: write
+
+jobs:
+  usine:
+    uses: nico8494/usine/.github/workflows/usine-expertise.yml@v1
+    with:
+      pr: ${{ inputs.pr }}
+      version: v1
+    secrets: inherit

@@ -1,0 +1,17 @@
+name: Usine — lot suivant
+
+on:
+  pull_request:
+    types: [closed]
+
+permissions:
+  contents: read
+  actions: write
+  pull-requests: read
+
+jobs:
+  usine:
+    uses: nico8494/usine/.github/workflows/usine-suite.yml@v1
+    with:
+      version: v1
+    secrets: inherit

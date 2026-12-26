@@ -1,0 +1,110 @@
+name: Expert métier (workflow réutilisable)
+
+# REQ-USINE-012 : relecture d'une PR Spec (métier ou fondation) par l'expert métier décrit dans
+# le profil d'usine de l'application, avant le codage. Avis consultatif.
+
+on:
+  workflow_call:
+    inputs:
+      pr: {type: string, required: false, default: ""}
+      version:
+        description: "Version de l'usine (étiquette ou branche du dépôt nico8494/usine)"
+        type: string
+        default: v1
+      python:
+        type: string
+        default: "3.12"
+    secrets:
+      CLAUDE_CODE_OAUTH_TOKEN:
+        required: false
+      USINE_TOKEN:
+        description: "Jeton en lecture sur nico8494/usine (dépôt privé)"
+        required: false
+
+permissions:
+  contents: read
+
+env:
+  USINE_APP: ${{ github.workspace }}
+  # Les tests de l'usine ne sont pas ceux de l'application.
+  PYTEST_ADDOPTS: --ignore=.usine
+
+jobs:
+  revue-expert:
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      startsWith(github.event.pull_request.title, 'PR Spec')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      pull-requests: write
+      issues: write
+      id-token: write
+    env:
+      PR: ${{ github.event.pull_request.number || inputs.pr }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          ref: ${{ github.event.pull_request.head.sha || format('refs/pull/{0}/head', inputs.pr) }}
+      - name: Usine (version appelée)
+        uses: actions/checkout@v4
+        with:
+          repository: nico8494/usine
+          ref: ${{ inputs.version }}
+          path: .usine
+          token: ${{ secrets.USINE_TOKEN || github.token }}
+      # L'usine et ses commandes copiées ne font jamais partie d'un commit de l'application.
+      - name: Usine hors du dépôt de l'application
+        run: printf '.usine/\n.claude/commands/\n.claude/hooks/\n.claude/settings.json\n' >> .git/info/exclude
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ inputs.python }}
+
+      - name: Dépendances (contrôle des specs)
+        run: pip install --quiet pyyaml
+
+      # Profil d'expert de l'application (specs/profil-usine.yaml) : rôle, contexte et sources.
+      # Le profil d'usine et l'interface ne sont jamais relus par l'expert.
+      - name: Profil d'expert
+        id: profil
+        run: |
+          python - >> "$GITHUB_OUTPUT" <<'FIN'
+          import sys, urllib.parse
+          sys.path.insert(0, ".usine/scripts")
+          from profil import charger
+          p = charger()
+          actif = bool(p.expert.get("actif"))
+          domaines = sorted({urllib.parse.urlparse(s).netloc for s in p.expert.get("sources") or [] if "://" in s})
+          print(f"actif={str(actif).lower()}")
+          print("outils=" + ",".join(f"WebFetch(domain:{d})" for d in domaines))
+          FIN
+      - name: Commandes de l'usine
+        run: |
+          mkdir -p .claude
+          cp -r .usine/.claude/commands .usine/.claude/hooks .claude/
+          cp .usine/.claude/settings.json .claude/settings.json
+      - name: Agent expert métier
+        id: expertise
+        if: steps.profil.outputs.actif == 'true'
+        uses: anthropics/claude-code-action@v1
+        env:
+          USINE_ROLE: expert
+        with:
+          claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          prompt: |
+            /expertiser ${{ env.PR }}
+          claude_args: >-
+            --model claude-opus-5-5
+            --max-turns 60
+            --allowedTools "Read,Glob,Grep,Bash(gh pr view:*),Bash(gh pr diff:*),Bash(git diff:*),Bash(git log:*),Bash(git show:*),Bash(python .usine/scripts/check_specs.py:*),${{ steps.profil.outputs.outils }}"
+            --json-schema '{"type":"object","properties":{"synthese":{"type":"string"},"contraire_norme":{"type":"array","items":{"$ref":"#/$defs/c"}},"cas_non_couvert":{"type":"array","items":{"$ref":"#/$defs/c"}},"question":{"type":"array","items":{"$ref":"#/$defs/c"}}},"required":["synthese","contraire_norme","cas_non_couvert","question"],"$defs":{"c":{"type":"object","properties":{"exigence":{"type":"string"},"constat":{"type":"string"},"source":{"type":"string"},"correction":{"type":"string"}},"required":["exigence","constat","source","correction"]}}}'
+
+      - name: Avis publié sur la PR
+        if: steps.profil.outputs.actif == 'true'
+        env:
+          AVIS: ${{ steps.expertise.outputs.structured_output }}
+          GH_TOKEN: ${{ github.token }}
+        run: python .usine/scripts/avis_expert.py "$PR"
