@@ -25,7 +25,7 @@ on:
       CLAUDE_CODE_OAUTH_TOKEN:
         required: false
       USINE_TOKEN:
-        description: "Jeton en lecture sur nico8494/usine (dépôt privé)"
+        description: "Facultatif : jeton en lecture sur nico8494/usine, seulement si elle redevient privée"
         required: false
 
 permissions:

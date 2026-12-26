@@ -21,15 +21,13 @@ Une application avec PostgreSQL passe `postgres: true` (et, si besoin, `variable
 
 ## Réglages GitHub, une fois par dépôt
 
-1. **Secrets** : `CLAUDE_CODE_OAUTH_TOKEN` (abonnement Claude de Nicolas) et `USINE_TOKEN`
-   (jeton en lecture seule sur `nico8494/usine`, tant que l'usine est un dépôt privé).
-2. **Accès à l'usine** : dans `nico8494/usine`, Settings → Actions → General → Access, autoriser
-   les dépôts de `nico8494` à utiliser ses workflows.
-3. **Protection de `main`** : contrôles obligatoires nommés `usine / <job>` (par exemple
+1. **Secret** : `CLAUDE_CODE_OAUTH_TOKEN` (abonnement Claude de Nicolas). L'usine est un dépôt
+   public : chaque application la lit avec son propre jeton, sans secret ni réglage d'accès.
+2. **Protection de `main`** : contrôles obligatoires nommés `usine / <job>` (par exemple
    `usine / approbation-nicolas`, `usine / revue-agent`, `usine / tests`) ; activer la **file de
    fusion** (merge queue) à la place de « branche à jour avant fusion » : chaque merge ne remet
    plus les autres PR en retard.
-4. **CODEOWNERS** : le propriétaire sur `specs/profil-usine.yaml`, `specs/referentiel/`,
+3. **CODEOWNERS** : le propriétaire sur `specs/profil-usine.yaml`, `specs/referentiel/`,
    `.github/` et les chemins des zones sensibles du profil.
 
 ## Changer de version d'usine
