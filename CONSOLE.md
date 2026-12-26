@@ -33,11 +33,14 @@ Suis `.usine/modeles/application/README.md` :
    pile) et le découpage en modules (`specs/architecture.yaml`). Pose une question par choix
    structurant ; n'invente rien.
 2. Après son « oui » à une question dédiée, écris tout dans une seule **PR SPEC-Delivery** sur
-   une branche `delivery/…` : spec Delivery, `CLAUDE.md` (modèle
-   `.usine/modeles/application/CLAUDE.md`), les six workflows d'appel, `.gitignore`
-   (`.usine/`, `.claude/commands/`, `.claude/hooks/`, `.claude/settings.json`),
-   `.github/CODEOWNERS`, architecture des modules. Les premières exigences viennent ensuite,
-   en PR SPEC-Métier et PR SPEC-Interface.
+   une branche `delivery/…`, en copiant `.usine/modeles/application/` (marques remplacées,
+   liste dans son `README.md`) : spec Delivery, `CLAUDE.md`, `pyproject.toml`, `.gitignore`,
+   `.github/CODEOWNERS`, les six workflows d'appel, `specs/architecture.yaml`,
+   `specs/referentiel/`, `src/<paquet>/__init__.py` et `docs/architecture.md` généré. Vérifie
+   les contrôles de l'usine en local avant d'ouvrir la PR. Les premières exigences viennent
+   ensuite, en PR SPEC-Métier et PR SPEC-Interface, aux gabarits de `.usine/gabarits/`.
+   Si le dépôt est vide (aucune branche `main`), demande d'abord à Nicolas de créer un
+   `README.md` depuis GitHub : la garde interdit de pousser sur `main`.
 3. Donne à Nicolas les réglages GitHub à faire lui-même (secret `CLAUDE_CODE_OAUTH_TOKEN`,
    ruleset de `main` avec les contrôles `usine / …`), bouton par bouton.
 

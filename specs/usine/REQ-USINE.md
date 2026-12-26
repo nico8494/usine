@@ -439,6 +439,11 @@ modification. Une différence d'espaces en fin de ligne n'est pas une modificati
   `secrets: inherit`.
 - Le lancement après merge passe `-f cible="$CIBLE"` avec `CIBLE: ${{ github.sha }}`.
 - Le modèle de l'expert exclut `!specs/delivery.yaml` et `!specs/interface/**`.
+- Amorçage (révision du 27/12/2026, manques constatés au branchement de la cave à vin) : une
+  application créée à partir du seul modèle (`modeles/application/`, marques remplacées)
+  passe `check_specs`, `check_traceability`, `gen_architecture --check`, `check_delivery` et
+  `check_fondation` ; chaque gabarit cité par les commandes existe dans `gabarits/` de
+  l'usine ; le contrôle `tests` accepte une application sans aucun test (code 5 de pytest).
 
 ## REQ-USINE-016 — Types de PR et niveau des PR SPEC
 

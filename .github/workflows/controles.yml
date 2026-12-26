@@ -99,7 +99,8 @@ jobs:
         env:
           VARIABLE: ${{ inputs.variable_base }}
         run: echo "$VARIABLE=postgresql://usine:usine@localhost:5432/usine_test" >> "$GITHUB_ENV"
-      - run: pytest -q
+      # Code 5 de pytest : aucun test collecté (application neuve, sans exigence validée).
+      - run: pytest -q || [ $? -eq 5 ]
 
   traceability:
     runs-on: ubuntu-24.04

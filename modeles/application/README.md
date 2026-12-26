@@ -14,6 +14,17 @@ appellent ceux de l'usine dans une version fixée (`@v1`). Toute la logique rest
 | `.github/workflows/approbation.yml` | approbation du propriétaire sur les PR sensibles |
 | `.github/workflows/controles.yml` | lint, tests, traçabilité, specs, fondation, secrets, zones sensibles, périmètre |
 | `specs/delivery.yaml` | Spec Delivery de l'application (voir `tests/exemple/specs/delivery.yaml`) |
+| `specs/architecture.yaml` | modules et contrats (vide au départ) |
+| `specs/referentiel/NORMES.md`, `INVARIANTS.md` | fondation (vide au départ) |
+| `CLAUDE.md` | règles propres à l'application, importe celles de l'usine |
+| `pyproject.toml` | paquet Python, dépendances, réglages ruff et pytest (contrôles `lint` et `tests`) |
+| `.gitignore` | exclut `.usine/` et les commandes copiées de l'usine |
+| `.github/CODEOWNERS` | approbation du propriétaire sur Delivery, fondation et zones sensibles |
+
+Marques à remplacer dans ces fichiers : `__NOM__` (nom affiché), `__DEPOT__` (nom du dépôt),
+`__APP__` (nom du paquet Python, en minuscules), dates `AAAA-MM-JJ`. Créer `src/__APP__/__init__.py`
+et générer `docs/architecture.md` (`python .usine/scripts/gen_architecture.py`). Les gabarits des
+exigences sont dans l'usine : `.usine/gabarits/`.
 
 Une application avec PostgreSQL passe `postgres: true` (et, si besoin, `variable_base`) dans
 `usine-implemente.yml`, `usine-relit.yml` et `controles.yml`. Les contrôles propres à sa pile
