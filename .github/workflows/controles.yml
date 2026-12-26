@@ -182,6 +182,11 @@ jobs:
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
           LABELS: ${{ join(github.event.pull_request.labels.*.name, ',') }}
         run: python .usine/scripts/check_fondation.py "$BASE_SHA" "$LABELS"
+      - name: Profil d'usine (REQ-USINE-014)
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          LABELS: ${{ join(github.event.pull_request.labels.*.name, ',') }}
+        run: python .usine/scripts/check_profil.py "$BASE_SHA" "$LABELS"
 
   secrets:
     runs-on: ubuntu-24.04

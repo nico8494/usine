@@ -19,6 +19,6 @@ expert:
   actif: true
   role: expert du domaine de l'application d'essai
   contexte: application d'essai, sans usage réel
-  sources: [https://www.legifrance.gouv.fr]
+  sources: [https://www.legifrance.gouv.fr, https://bofip.impots.gouv.fr]
 historique:
   - "2026-12-26 : création (source : décision de Nicolas du 26/12/2026)"

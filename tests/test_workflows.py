@@ -6,7 +6,9 @@ import pytest
 import yaml
 
 RACINE = Path(__file__).resolve().parent.parent
-REUTILISABLES = sorted((RACINE / ".github" / "workflows").glob("*.yml"))
+REUTILISABLES = sorted(
+    p for p in (RACINE / ".github" / "workflows").glob("*.yml") if p.name != "ci-usine.yml"
+)
 MODELES = RACINE / "modeles" / "application" / ".github" / "workflows"
 
 
