@@ -60,3 +60,11 @@ def test_profil_d_usine_jamais_relu_par_l_expert():
     chemins = _charger(MODELES / "usine-expertise.yml")["on"]["pull_request"]["paths"]
     assert "!specs/profil-usine.yaml" in chemins
     assert "!specs/interface/**" in chemins
+
+
+@pytest.mark.req("REQ-USINE-015")
+def test_chaque_modele_ne_passe_que_des_entrees_declarees_par_l_usine():
+    for chemin in REUTILISABLES:
+        declarees = set(_charger(chemin)["on"]["workflow_call"]["inputs"])
+        (job,) = _charger(MODELES / chemin.name)["jobs"].values()
+        assert set(job.get("with") or {}) <= declarees, chemin.name
