@@ -73,6 +73,7 @@ jobs:
         with:
           fetch-depth: 0
       - name: Usine (version appelée)
+        if: github.event.pull_request.user.login == 'claude[bot]'
         uses: actions/checkout@v4
         with:
           repository: nico8494/usine
@@ -81,6 +82,7 @@ jobs:
           token: ${{ secrets.USINE_TOKEN || github.token }}
       # L'usine et ses commandes copiées ne font jamais partie d'un commit de l'application.
       - name: Usine hors du dépôt de l'application
+        if: github.event.pull_request.user.login == 'claude[bot]'
         run: printf '.usine/\n.claude/commands/\n.claude/hooks/\n.claude/settings.json\n' >> .git/info/exclude
 
       - uses: actions/setup-python@v5
@@ -90,9 +92,9 @@ jobs:
 
       - name: Dépendances (tests et contrôles)
         if: github.event.pull_request.user.login == 'claude[bot]'
-        run: pip install --quiet -e ".[dev]" -e .usine
+        run: pip install --quiet -e ".[dev]" pyyaml
       - name: Base de test
-        if: inputs.postgres
+        if: inputs.postgres && github.event.pull_request.user.login == 'claude[bot]'
         env:
           VARIABLE: ${{ inputs.variable_base }}
         run: echo "$VARIABLE=postgresql://usine:usine@localhost:5432/usine_test" >> "$GITHUB_ENV"
@@ -113,6 +115,7 @@ jobs:
           echo "Modèle du relecteur : $MODELE" >> "$GITHUB_STEP_SUMMARY"
 
       - name: Commandes de l'usine
+        if: github.event.pull_request.user.login == 'claude[bot]'
         run: |
           mkdir -p .claude
           cp -r .usine/.claude/commands .usine/.claude/hooks .claude/
