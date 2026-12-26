@@ -25,11 +25,12 @@ def bash(commande):
     ["CLAUDE.md", ".claude/settings.json", ".github/workflows/ci.yml", "scripts/check_specs.py"],
 )
 def test_ecriture_harness_bloquee_sauf_console_sur_branche_harness(chemin):
-    for branche in (None, "main", "usine/x", "spec/x", "harness/x"):
+    for branche in (None, "main", "usine/x", "spec/x", "harness/x", "delivery/x"):
         assert decider(ecrire(chemin), "usine", PROJET, branche) is not None
     for branche in (None, "main", "usine/x", "spec/x"):
         assert decider(ecrire(chemin), "", PROJET, branche) is not None
     assert decider(ecrire(chemin), "", PROJET, "harness/x") is None
+    assert decider(ecrire(chemin), "", PROJET, "delivery/x") is None
 
 
 @pytest.mark.req("REQ-USINE-005")
@@ -175,7 +176,7 @@ def test_role_expert_lecture_seule_et_sources_officielles():
         "https://legifrance.gouv.fr.exemple.com/",
     ):
         assert decider(web(url), "expert", EXEMPLE) is not None
-    # Sans profil d'usine lisible, aucune source n'est permise.
+    # Sans spec Delivery lisible, aucune source n'est permise.
     assert (
         decider(web("https://bofip.impots.gouv.fr/bofip/1-PGP"), "expert", "/nulle-part")
         is not None

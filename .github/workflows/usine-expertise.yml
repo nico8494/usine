@@ -1,7 +1,7 @@
 name: Expert métier (workflow réutilisable)
 
-# REQ-USINE-012 : relecture d'une PR Spec (métier ou fondation) par l'expert métier décrit dans
-# le profil d'usine de l'application, avant le codage. Avis consultatif.
+# REQ-USINE-012 : relecture d'une PR SPEC-Métier ou SPEC-Fondation par l'expert métier décrit dans
+# la spec Delivery de l'application, avant le codage. Avis consultatif.
 
 on:
   workflow_call:
@@ -33,7 +33,9 @@ jobs:
   revue-expert:
     if: >-
       github.event_name == 'workflow_dispatch' ||
-      startsWith(github.event.pull_request.title, 'PR Spec')
+      startsWith(github.event.pull_request.title, 'PR SPEC-Fondation') ||
+      startsWith(github.event.pull_request.title, 'PR SPEC-Métier') ||
+      startsWith(github.event.pull_request.title, 'PR SPEC-Metier')
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     permissions:
@@ -66,15 +68,15 @@ jobs:
       - name: Dépendances (contrôle des specs)
         run: pip install --quiet pyyaml
 
-      # Profil d'expert de l'application (specs/profil-usine.yaml) : rôle, contexte et sources.
-      # Le profil d'usine et l'interface ne sont jamais relus par l'expert.
+      # Profil d'expert de l'application (specs/delivery.yaml) : rôle, contexte et sources.
+      # La spec Delivery et l'interface ne sont jamais relus par l'expert.
       - name: Profil d'expert
         id: profil
         run: |
           python - >> "$GITHUB_OUTPUT" <<'FIN'
           import sys, urllib.parse
           sys.path.insert(0, ".usine/scripts")
-          from profil import charger
+          from delivery import charger
           p = charger()
           actif = bool(p.expert.get("actif"))
           domaines = sorted({urllib.parse.urlparse(s).netloc for s in p.expert.get("sources") or [] if "://" in s})

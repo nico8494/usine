@@ -17,7 +17,7 @@ CIBLE = ROOT / "docs" / "architecture.md"
 
 
 def _nom_application() -> str:
-    from profil import charger
+    from delivery import charger
 
     try:
         return charger(ROOT).application

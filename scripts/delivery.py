@@ -1,7 +1,7 @@
-"""Profil d'usine d'une application (niveau « usine de l'application »).
+"""Spec Delivery d'une application (niveau « usine de l'application »).
 
 L'usine est commune à toutes les applications ; tout ce qui varie d'une application à l'autre
-est déclaré dans `specs/profil-usine.yaml` du dépôt de l'application : chemins du code,
+est déclaré dans `specs/delivery.yaml` du dépôt de l'application : chemins du code,
 préfixe et chemins de l'interface, zones sensibles, profil d'expert, pile, déploiement.
 
 Racine de l'application : variable USINE_APP, sinon le dossier courant (le dépôt de
@@ -17,12 +17,14 @@ from pathlib import Path
 
 import yaml
 
-FICHIER_PROFIL = "specs/profil-usine.yaml"
-LABEL_REVISION = "profil:revision"
-# Le harness et le profil eux-mêmes sont toujours sensibles, quelle que soit l'application.
+FICHIER_DELIVERY = "specs/delivery.yaml"
+# Ancien nom (v1 avant le 27/12/2026), lu tant que l'application ne l'a pas renommé.
+FICHIER_ANCIEN = "specs/profil-usine.yaml"
+LABEL_REVISION = "delivery:revision"
+# Le harness et la spec Delivery eux-mêmes sont toujours sensibles, quelle que soit l'application.
 ZONES_FIXES: dict[str, list[str]] = {
     "harness": [".github/", "CLAUDE.md", ".claude/", "scripts/", "pyproject.toml"],
-    "profil": [FICHIER_PROFIL],
+    "delivery": [FICHIER_DELIVERY, FICHIER_ANCIEN],
 }
 _HISTO = re.compile(r"^(\d{4}-\d{2}-\d{2})\s*:\s*(.+)$")
 
@@ -95,36 +97,38 @@ def verifier(donnees: dict) -> list[str]:
     erreurs = []
     for cle in ("application", "depot", "code", "interface", "zones_sensibles", "historique"):
         if not donnees.get(cle):
-            erreurs.append(f"profil : « {cle} » manquant")
+            erreurs.append(f"delivery : « {cle} » manquant")
     interface = donnees.get("interface") or {}
     if interface and not re.fullmatch(r"REQ-[A-Z0-9]+", str(interface.get("prefixe", ""))):
-        erreurs.append("profil : préfixe d'interface invalide (attendu REQ-XXX)")
+        erreurs.append("delivery : préfixe d'interface invalide (attendu REQ-XXX)")
     if interface and not interface.get("chemins"):
-        erreurs.append("profil : aucun chemin d'interface")
+        erreurs.append("delivery : aucun chemin d'interface")
     for nom, zone in (donnees.get("zones_sensibles") or {}).items():
         if nom in ZONES_FIXES:
-            erreurs.append(f"profil : la zone « {nom} » est réservée à l'usine")
+            erreurs.append(f"delivery : la zone « {nom} » est réservée à l'usine")
         if not (zone or {}).get("chemins"):
-            erreurs.append(f"profil : zone « {nom} » sans chemin")
+            erreurs.append(f"delivery : zone « {nom} » sans chemin")
         chemins_ihm = tuple(interface.get("chemins") or ())
         for chemin in (zone or {}).get("chemins") or []:
             if chemins_ihm and any(
                 chemin.startswith(c) or c.startswith(chemin) for c in chemins_ihm
             ):
                 erreurs.append(
-                    f"profil : « {chemin} » est à la fois sensible et d'interface (Sonnet)"
+                    f"delivery : « {chemin} » est à la fois sensible et d'interface (Sonnet)"
                 )
     expert = donnees.get("expert") or {}
     if expert.get("actif") and not (expert.get("role") and expert.get("sources")):
-        erreurs.append("profil : expert actif sans rôle ni sources")
+        erreurs.append("delivery : expert actif sans rôle ni sources")
     for entree in donnees.get("historique") or []:
         if not _HISTO.match(str(entree)):
-            erreurs.append(f"profil : entrée d'historique non datée « {entree} »")
+            erreurs.append(f"delivery : entrée d'historique non datée « {entree} »")
     return erreurs
 
 
 def charger(racine: Path | None = None) -> Profil:
-    chemin = (racine or racine_app()) / FICHIER_PROFIL
+    chemin = (racine or racine_app()) / FICHIER_DELIVERY
     if not chemin.is_file():
-        raise FileNotFoundError(f"{FICHIER_PROFIL} introuvable dans {chemin.parent.parent}")
+        chemin = chemin.parent / Path(FICHIER_ANCIEN).name
+    if not chemin.is_file():
+        raise FileNotFoundError(f"{FICHIER_DELIVERY} introuvable dans {chemin.parent.parent}")
     return lire(chemin.read_text(encoding="utf-8"))

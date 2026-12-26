@@ -1,7 +1,7 @@
 name: Contrôles de l'usine (workflow réutilisable)
 
-# Contrôles communs d'une PR : lint, tests, traçabilité, specs, fondation, secrets, zones
-# sensibles (lues dans le profil d'usine) et périmètre. Les contrôles propres à la pile de
+# Contrôles communs d'une PR : lint, tests, traçabilité, specs, fondation, titre, secrets, zones
+# sensibles (lues dans la spec Delivery) et périmètre. Les contrôles propres à la pile de
 # l'application (ressources d'interface…) restent dans son dépôt.
 on:
   workflow_call:
@@ -182,11 +182,43 @@ jobs:
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
           LABELS: ${{ join(github.event.pull_request.labels.*.name, ',') }}
         run: python .usine/scripts/check_fondation.py "$BASE_SHA" "$LABELS"
-      - name: Profil d'usine (REQ-USINE-014)
+      - name: Spec Delivery (REQ-USINE-014)
         env:
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
           LABELS: ${{ join(github.event.pull_request.labels.*.name, ',') }}
-        run: python .usine/scripts/check_profil.py "$BASE_SHA" "$LABELS"
+        run: python .usine/scripts/check_delivery.py "$BASE_SHA" "$LABELS"
+
+  titre:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Usine (version appelée)
+        uses: actions/checkout@v4
+        with:
+          repository: nico8494/usine
+          ref: ${{ inputs.version }}
+          path: .usine
+          token: ${{ secrets.USINE_TOKEN || github.token }}
+      # L'usine et ses commandes copiées ne font jamais partie d'un commit de l'application.
+      - name: Usine hors du dépôt de l'application
+        run: printf '.usine/\n.claude/commands/\n.claude/hooks/\n.claude/settings.json\n' >> .git/info/exclude
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ inputs.python }}
+      - run: pip install pyyaml
+      # REQ-USINE-016 : « PR SPEC-<Niveau> : » et niveau conforme aux fichiers modifiés.
+      - name: Titre et niveau de la PR SPEC (REQ-USINE-016)
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          TITRE: ${{ github.event.pull_request.title }}
+          AUTEUR: ${{ github.event.pull_request.user.login }}
+        run: |
+          git diff --name-only "$BASE_SHA" "$HEAD_SHA" > changed.txt
+          python .usine/scripts/check_titre.py changed.txt "$TITRE" "$AUTEUR" "$BASE_SHA"
 
   secrets:
     runs-on: ubuntu-24.04

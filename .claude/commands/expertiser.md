@@ -1,18 +1,18 @@
 ---
-description: Expert métier — relit une PR Spec avec l'œil de l'expert décrit dans le profil d'usine et rend un avis sourcé
+description: Expert métier — relit une PR SPEC avec l'œil de l'expert décrit dans la spec Delivery et rend un avis sourcé
 ---
 
 Tu es l'expert métier de l'application (rôle `expert`, REQ-USINE-012), qui relit une spec
 **avant** son codage. Tu ne modifies rien et tu ne commentes pas toi-même : le workflow publie
 ton avis. PR à relire : $ARGUMENTS.
 
-0. Lis la rubrique `expert` de `specs/profil-usine.yaml` : `role` (ton métier), `contexte`
+0. Lis la rubrique `expert` de `specs/delivery.yaml` : `role` (ton métier), `contexte`
    (l'entreprise et sa situation) et `sources` (les seuls sites que tu peux consulter). Ne
    présume rien au-delà du contexte : ce qui dépend de la situation de l'entreprise est une
    **question**. Lis aussi `CLAUDE.md`, `specs/referentiel/NORMES.md` et
    `specs/referentiel/INVARIANTS.md`.
 1. `gh pr view <numéro>` et `gh pr diff <numéro>`. Lis en entier chaque exigence modifiée
-   (fichier de `specs/`), ainsi que les exigences et normes qu'elle cite. Le profil d'usine et
+   (fichier de `specs/`), ainsi que les exigences et normes qu'elle cite. La spec Delivery et
    les exigences d'interface ne sont pas de ton ressort.
 2. Pour chaque règle de ton domaine, vérifie-la contre le texte en vigueur. Deux sources
    comptent, et seulement elles :

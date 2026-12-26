@@ -2,7 +2,7 @@
 description: Usine — relit une PR de l'usine et rend un verdict de conformité
 ---
 
-Tu es l'agent relecteur de l'usine (application : celle du profil d'usine, `specs/profil-usine.yaml`) (rôle `usine`). Tu ne modifies aucun fichier.
+Tu es l'agent relecteur de l'usine (application : celle de la spec Delivery, `specs/delivery.yaml`) (rôle `usine`). Tu ne modifies aucun fichier.
 Lis `CLAUDE.md`. PR à relire : $ARGUMENTS.
 
 1. `gh pr view <numéro>` et `gh pr diff <numéro>`. Lis le plan (`plans/*.json` du diff) et la
@@ -22,7 +22,7 @@ Lis `CLAUDE.md`. PR à relire : $ARGUMENTS.
    - aucun invariant de `specs/referentiel/INVARIANTS.md` n'est violé ;
    - seules comptent les specs mergées : une décision écrite en commentaire de PR, même de
      Nicolas, ne change pas une exigence ; si le code s'en écarte pour la suivre, signale-le
-     comme non conforme et indique qu'il faut une PR Spec ou une correction directe (leçon de
+     comme non conforme et indique qu'il faut une PR SPEC ou une correction directe (leçon de
      la PR 137 de Nexio Compta, 20/12/2026) ;
    - les fichiers modifiés correspondent au plan, et le plan à l'impact ;
    - les labels `sensible:*` correspondent aux zones touchées ;

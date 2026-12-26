@@ -58,7 +58,7 @@ def test_cible_de_l_impact_fixee_au_merge():
 @pytest.mark.req("REQ-USINE-015")
 def test_profil_d_usine_jamais_relu_par_l_expert():
     chemins = _charger(MODELES / "usine-expertise.yml")["on"]["pull_request"]["paths"]
-    assert "!specs/profil-usine.yaml" in chemins
+    assert "!specs/delivery.yaml" in chemins
     assert "!specs/interface/**" in chemins
 
 
@@ -91,3 +91,23 @@ def test_le_relecteur_ne_touche_au_depot_que_pour_une_pr_de_l_usine():
         texte = str(etape.get("run", "")) + str((etape.get("with") or {}).get("path", ""))
         if ".git/" in texte or ".usine" in texte:
             assert "claude[bot]" in str(etape.get("if", "")), etape.get("name")
+
+
+@pytest.mark.req("REQ-USINE-016")
+def test_le_niveau_du_titre_declenche_l_expert_et_l_usine():
+    (expert,) = _charger(RACINE / ".github/workflows/usine-expertise.yml")["jobs"].values()
+    condition = expert["if"]
+    for niveau in ("PR SPEC-Fondation", "PR SPEC-Métier"):
+        assert f"'{niveau}'" in condition
+    assert "Interface" not in condition and "Delivery" not in condition
+    assert "'PR Spec'" not in condition
+    declenche = _charger(RACINE / ".github/workflows/usine-implemente.yml")["jobs"]["declenche"]
+    assert "!startsWith(github.event.head_commit.message, 'PR SPEC-Delivery')" in declenche["if"]
+    assert "[usine:skip]" in declenche["if"]
+
+
+@pytest.mark.req("REQ-USINE-016")
+def test_le_controle_titre_fait_partie_des_controles():
+    jobs = _charger(RACINE / ".github/workflows/controles.yml")["jobs"]
+    textes = " ".join(str(e.get("run", "")) for e in jobs["titre"]["steps"])
+    assert "check_titre.py" in textes

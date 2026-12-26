@@ -1,6 +1,6 @@
 name: Expert métier
 
-# Ni l'interface ni le profil d'usine ne sont relus par l'expert métier.
+# Ni l'interface ni la spec Delivery ne sont relus par l'expert métier.
 on:
   pull_request:
     types: [opened, synchronize, reopened, ready_for_review]
@@ -8,6 +8,7 @@ on:
       - "specs/**"
       - "!specs/interface/**"
       - "!specs/_gabarits/**"
+      - "!specs/delivery.yaml"
       - "!specs/profil-usine.yaml"
   workflow_dispatch:
     inputs:

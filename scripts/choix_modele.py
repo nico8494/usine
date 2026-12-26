@@ -9,7 +9,7 @@ Usage :
   choix_modele.py --relecture "<titre>" "<labels>" < fichiers modifiés (un par ligne)
   choix_modele.py --directe "<REQ-…,REQ-…>"
       écrit l'impact d'une correction directe (écart du code à des exigences validées, sans
-      PR Spec) : les exigences citées, leurs modules, chemins, tests et zones sensibles
+      PR SPEC) : les exigences citées, leurs modules, chemins, tests et zones sensibles
 
 Principe (décision de Nicolas du 20/12/2026) : tout ce que Sonnet peut prendre passe sur
 Sonnet. Sonnet pour une PR qui ne touche que des exigences d'interface, sans zone sensible ni
@@ -30,7 +30,7 @@ PREFIXES_SENSIBLES = ("sensible:", "fondation:")
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-from profil import charger as _charger_profil  # noqa: E402
+from delivery import charger as _charger_profil  # noqa: E402
 
 # Toujours admis dans une PR d'interface, quelle que soit l'application.
 CHEMINS_COMMUNS_INTERFACE = ("plans/", "docs/architecture.md")
@@ -44,7 +44,7 @@ def _profil():
 
 
 def prefixe_interface() -> str:
-    """Préfixe des exigences d'écran, lu dans le profil d'usine (REQ-IHM par défaut)."""
+    """Préfixe des exigences d'écran, lu dans la spec Delivery (REQ-IHM par défaut)."""
     profil = _profil()
     return (profil.prefixe_interface if profil else "REQ-IHM") + "-"
 
@@ -120,7 +120,7 @@ def impact_direct(specs, ids: list[str], racine: Path | None = None) -> dict:
     """REQ-USINE-013 : impact d'une correction directe, sans changement de spec.
 
     Les exigences citées doivent exister et être validées ; sinon, rien à implémenter (une
-    règle nouvelle passe par une PR Spec)."""
+    règle nouvelle passe par une PR SPEC)."""
     from impact import references
     from specs_lib import ROOT
 

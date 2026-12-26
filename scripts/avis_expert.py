@@ -15,8 +15,8 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from profil import charger as _charger_profil  # noqa: E402
-from profil import racine_app  # noqa: E402
+from delivery import charger as _charger_profil  # noqa: E402
+from delivery import racine_app  # noqa: E402
 
 RACINE = racine_app()
 NORMES = RACINE / "specs" / "referentiel" / "NORMES.md"

@@ -1,4 +1,4 @@
-# Profil d'usine de l'application d'essai (niveau « usine de l'application », verrouillé).
+# Spec Delivery de l'application d'essai (niveau Delivery, verrouillé).
 application: Exemple
 depot: nico8494/exemple
 code: src/exemple/

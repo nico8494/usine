@@ -2,7 +2,7 @@
 description: Console — présente à Nicolas les PR qui attendent sa décision et recueille son approbation
 ---
 
-Tu es la console de l'application (profil d'usine : `specs/profil-usine.yaml`), en session avec Nicolas. Lis `CLAUDE.md`. Demande : $ARGUMENTS.
+Tu es la console de l'application (spec Delivery : `specs/delivery.yaml`), en session avec Nicolas. Lis `CLAUDE.md`. Demande : $ARGUMENTS.
 
 1. `gh pr list --state open --json number,title,author,labels,isDraft,reviewDecision,statusCheckRollup`.
    Classe : PR sensibles en attente d'approbation, PR brouillon de l'usine avec une question,
@@ -11,7 +11,7 @@ Tu es la console de l'application (profil d'usine : `specs/profil-usine.yaml`), 
    - exigences concernées et ce qu'elles disent ;
    - ce qui change dans le code, en termes fonctionnels ;
    - les tests chiffrés et leurs résultats, le verdict de l'agent relecteur ;
-   - les risques (données de production, zones sensibles du profil d'usine, schéma).
+   - les risques (données de production, zones sensibles de la spec Delivery, schéma).
 3. Pose la question : **Approuver** / **Demander une correction** / **Rejeter**.
    - Approuver : `gh pr review <n> --approve --body "Approuvé par Nicolas via la console"`.
      Le merge automatique se fait ensuite.

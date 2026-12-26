@@ -1,7 +1,7 @@
 name: Usine — relit (workflow réutilisable)
 
 # Relecture d'une PR de l'usine par un agent distinct de l'implémenteur ; modèle choisi par
-# choix_modele.py --relecture à partir du profil d'usine de l'application.
+# choix_modele.py --relecture à partir de la spec Delivery de l'application.
 
 on:
   workflow_call:

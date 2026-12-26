@@ -11,11 +11,11 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from profil import ZONES_FIXES, charger  # noqa: E402
+from delivery import ZONES_FIXES, charger  # noqa: E402
 
 
 def zones() -> dict[str, list[str]]:
-    """Zones sensibles du profil d'usine de l'application, plus harness et profil (fixes).
+    """Zones sensibles de la spec Delivery de l'application, plus harness et delivery (fixes).
 
     Sans profil (premier branchement d'une application, base antérieure à son profil) : zones
     fixes seulement ; la PR qui crée le profil touche le harness, donc reste sensible.

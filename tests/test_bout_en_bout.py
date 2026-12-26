@@ -86,16 +86,16 @@ def test_spec_d_une_zone_sensible_codee_par_opus_avec_label(depot):
 @pytest.mark.req("REQ-USINE-014")
 def test_profil_modifie_sans_revision_bloque(depot):
     base = _git(depot, "rev-parse", "HEAD")
-    profil = depot / "specs" / "profil-usine.yaml"
+    profil = depot / "specs" / "delivery.yaml"
     profil.write_text(
         profil.read_text(encoding="utf-8").replace(
             "chemins: [src/exemple/calcul/]", "chemins: [x/]"
         ),
         encoding="utf-8",
     )
-    refus = _script(depot, "check_profil.py", base, "")
+    refus = _script(depot, "check_delivery.py", base, "")
     assert refus.returncode == 1
-    assert "profil:revision" in refus.stdout
+    assert "delivery:revision" in refus.stdout
 
 
 @pytest.mark.req("REQ-USINE-015")
@@ -104,7 +104,7 @@ def test_controles_de_la_ci_verts_sur_l_application_d_essai(depot):
         ("check_specs.py", ()),
         ("check_traceability.py", ()),
         ("gen_architecture.py", ("--check",)),
-        ("check_profil.py", ("HEAD", "")),
+        ("check_delivery.py", ("HEAD", "")),
     ):
         resultat = _script(depot, nom, *args)
         assert resultat.returncode == 0, (nom, resultat.stdout, resultat.stderr)

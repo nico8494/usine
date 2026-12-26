@@ -50,7 +50,11 @@ env:
 jobs:
   declenche:
     # « [usine:skip] » dans le titre de la PR de spec (repris par le squash) : pas d'agent.
-    if: github.event_name == 'push' && !contains(github.event.head_commit.message, '[usine:skip]')
+    # PR SPEC-Delivery : aucune exigence à coder (REQ-USINE-016).
+    if: >-
+      github.event_name == 'push' &&
+      !contains(github.event.head_commit.message, '[usine:skip]') &&
+      !startsWith(github.event.head_commit.message, 'PR SPEC-Delivery')
     runs-on: ubuntu-24.04
     permissions:
       actions: write
@@ -113,7 +117,7 @@ jobs:
             echo "a_implementer=true" >> "$GITHUB_OUTPUT"
           elif [ -n "$EXIGENCES" ]; then
             # REQ-USINE-013 (décision de Nicolas du 20/12/2026) : correction directe d'un écart du
-            # code à des exigences validées, sans PR Spec ; Sonnet si elles sont toutes
+            # code à des exigences validées, sans PR SPEC ; Sonnet si elles sont toutes
             # d'interface, sans zone sensible.
             python .usine/scripts/choix_modele.py --directe "$EXIGENCES" > impact.json
             python - >> "$GITHUB_OUTPUT" <<'FIN'
