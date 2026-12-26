@@ -10,28 +10,35 @@ specs, valide et approuve, depuis le chat Claude.
 
 | Rôle | Où | Ce qu'il fait |
 |---|---|---|
-| Console | Session Claude avec Nicolas (`USINE_ROLE` absent) | Montre, rédige et fait valider les specs ; présente les PR à approuver ; écrit les PR Harness ; agit seulement après le « oui » explicite de Nicolas à une question |
+| Console | Session Claude avec Nicolas (`USINE_ROLE` absent) | Montre, rédige et fait valider les specs ; présente les PR à approuver ; écrit les PR SPEC et les PR Harness ; agit seulement après le « oui » explicite de Nicolas à une question |
 | Implémenteur | GitHub Actions (`USINE_ROLE=usine`), commande `/implementer` | Plan, tests, code, PR, merge automatique |
 | Relecteur | GitHub Actions (`USINE_ROLE=usine`), commande `/relire` | Vérifie la conformité d'une PR de l'usine, sans rien modifier |
-| Expert métier | GitHub Actions (`USINE_ROLE=expert`), commande `/expertiser` | Relit chaque PR Spec métier ou fondation avec le profil d'expert de l'application, avant le codage ; avis sourcé et consultatif, lecture seule (REQ-USINE-012) |
+| Expert métier | GitHub Actions (`USINE_ROLE=expert`), commande `/expertiser` | Relit chaque PR SPEC-Métier ou SPEC-Fondation avec le profil d'expert de l'application, avant le codage ; avis sourcé et consultatif, lecture seule (REQ-USINE-012) |
 
-## Deux axes
+## Quatre niveaux de specs, deux axes
 
-- **Produit** (ce que l'application est) : fondation (`specs/referentiel/`, exigences
-  « **Niveau** : fondation »), métier (modules back), interface (écrans). Chaque niveau
-  s'appuie sur celui du dessous ; le métier ne cite jamais l'interface (contrôle `specs`).
-- **Fabrication** (comment elle est construite et protégée) : cette usine, et le **profil
-  d'usine** de l'application, `specs/profil-usine.yaml` (chemins, préfixe des écrans, zones
-  sensibles, profil d'expert, pile, déploiement ; REQ-USINE-014). Aucune spec produit ne
-  dépend du profil. Il est verrouillé comme la fondation (label `profil:revision`, « oui »
-  explicite de Nicolas, historique daté) et n'est jamais relu par l'expert métier.
+- **Produit** (ce que l'application est) :
+  - **Fondation** : `specs/referentiel/` (normes, invariants) et exigences « **Niveau** :
+    fondation » ; verrouillée (label `fondation:revision`, « oui » explicite de Nicolas,
+    historique daté).
+  - **Métier** : modules back.
+  - **Interface** : écrans ; aucun calcul ; le métier ne cite jamais l'interface (contrôle
+    `specs`).
+- **Fabrication** (comment l'application est construite, contrôlée et livrée) :
+  - l'usine elle-même (`nico8494/usine`), commune à toutes les applications ;
+  - **Delivery** : ce qui, dans le dépôt de l'application, configure sa chaîne de livraison :
+    `specs/delivery.yaml` (chemins, préfixe des écrans, zones sensibles, expert métier, pile ;
+    REQ-USINE-014), `CLAUDE.md`, `.github/` (appels à l'usine, déploiement), `scripts/`,
+    `pyproject.toml`. Verrouillé comme la fondation (label `delivery:revision` sur
+    `specs/delivery.yaml`, « oui » explicite de Nicolas, historique daté) ; jamais relu par
+    l'expert métier ; ne lance jamais l'usine. Aucune spec produit ne dépend de Delivery.
 
 ## Processus (spec → code)
 
 1. Les specs (`specs/`) sont la source de vérité. Seules les exigences au statut `validée`
    s'implémentent. Une ambiguïté ne se tranche jamais par supposition : l'implémenteur pose la
    question en commentaire de PR et s'arrête. Une décision écrite en commentaire de PR ne
-   change jamais une exigence : elle passe par une PR Spec ou une correction directe.
+   change jamais une exigence : elle passe par une PR SPEC ou une correction directe.
 2. Le périmètre vient de `.usine/scripts/impact.py`. On ne recode que ce qui est impacté.
 3. L'implémenteur écrit d'abord `plans/<branche>.json` (exigences, fichiers, justification),
    puis les tests (rouges), puis le code (verts). Tout fichier de `src/` ou `tests/` modifié
@@ -48,28 +55,30 @@ specs, valide et approuve, depuis le chat Claude.
 ## Modèles (REQ-USINE-013)
 
 Tout ce que Sonnet peut prendre passe sur Sonnet : une PR qui ne touche que des exigences au
-préfixe d'interface du profil, sans zone sensible ni fondation, dans les chemins d'interface du
-profil. Opus pour le métier, les zones sensibles, la fondation, l'expert métier, et en cas de
+préfixe d'interface de la spec Delivery, sans zone sensible ni fondation, dans ses chemins
+d'interface. Opus pour le métier, les zones sensibles, la fondation, l'expert métier, et en cas de
 doute.
 
 ## Zones sensibles (approbation de Nicolas obligatoire)
 
-- Celles du profil d'usine de l'application : label `sensible:<zone>`.
-- Profil d'usine (`specs/profil-usine.yaml`) : label `sensible:profil`.
+- Celles de la spec Delivery de l'application : label `sensible:<zone>`.
+- Spec Delivery (`specs/delivery.yaml`) : label `sensible:delivery`.
 - Harness (`CLAUDE.md`, `.claude/`, `.github/`, `scripts/`, `pyproject.toml`) : label
-  `sensible:harness`. **L'usine ne l'écrit jamais.** La console l'écrit uniquement dans une
-  « PR Harness », sur une branche `harness/…` (jamais sur `main`), après le « oui » explicite de
-  Nicolas à une question posée pour cette PR précise (garde `.claude/hooks/garde.py`).
+  `sensible:harness`. **L'usine ne l'écrit jamais.** Dans une application, la console l'écrit
+  uniquement dans une « PR SPEC-Delivery », sur une branche `delivery/…` (jamais sur `main`),
+  après le « oui » explicite de Nicolas à une question posée pour cette PR précise (garde
+  `.claude/hooks/garde.py`) ; dans `nico8494/usine`, dans une « PR Harness » sur une branche
+  `harness/…`.
 
 Une PR qui touche une zone sensible porte le label correspondant (contrôle `sensitive-paths`).
 Pour une telle PR, un test vérifie un résultat chiffré issu du jeu de référence.
 
 ## Interdits
 
-- Écrire dans le harness ou le profil d'usine hors du cas prévu ci-dessus ; lire ou écrire un
+- Écrire dans le harness ou la spec Delivery hors du cas prévu ci-dessus ; lire ou écrire un
   fichier `.env`.
 - Pousser sur `main`, forcer un push.
-- Rôle usine : modifier `specs/`, poser les labels `fondation:revision` ou `profil:revision`,
+- Rôle usine : modifier `specs/`, poser les labels `fondation:revision` ou `delivery:revision`,
   approuver une PR, merger autrement que par `gh pr merge --auto --squash`, retirer un label,
   modifier les règles du dépôt.
 - Console : approuver une PR, merger, ou lancer un workflow sans le « oui » explicite de Nicolas
@@ -78,8 +87,21 @@ Pour une telle PR, un test vérifie un résultat chiffré issu du jeu de référ
 
 ## Types de PR
 
-- « PR Spec » : écrite par la console, validée par Nicolas, déclenche l'usine.
-- « PR Code » : écrite par l'usine (`claude[bot]`).
-- « PR Harness » : écrite par la console sur une branche `harness/…` ; mergée avec
-  `[usine:skip]` si elle touche `specs/` ; la cible de l'impact est fixée au merge, si bien
-  qu'aucun lancement ultérieur ne la recode.
+| PR | Dépôt | Écrite par | Contenu | Expert métier | Usine lancée au merge |
+|---|---|---|---|---|---|
+| PR Harness | `nico8494/usine` | console | fonctionnement commun de l'usine | non | non ; étiquette de version déplacée ensuite |
+| PR SPEC-Fondation | application | console | fondation | oui | oui (Opus) |
+| PR SPEC-Métier | application | console | modules back | oui | oui (Opus) |
+| PR SPEC-Interface | application | console | écrans | non | oui (Sonnet) |
+| PR SPEC-Delivery | application | console | chaîne de livraison de l'application | non | jamais |
+| PR Code | application | usine (`claude[bot]`) | code et tests | — | — |
+
+- Dans une application, toute PR qui n'est pas de l'usine est une PR SPEC. Son titre commence
+  par `PR SPEC-<Niveau> : ` ; le niveau annoncé doit correspondre aux fichiers modifiés
+  (contrôle `titre`, REQ-USINE-016).
+- Un seul niveau par PR SPEC. Seule exception : une PR SPEC-Fondation peut toucher les fichiers
+  d'un module métier, puisque les exigences de fondation y vivent. Interface et Delivery ne se
+  mêlent jamais à un autre niveau.
+- `[usine:skip]` dans le titre : le merge ne lance pas l'usine (correction de forme d'une spec
+  déjà codée) ; la cible de l'impact est fixée au merge, si bien qu'aucun lancement ultérieur
+  ne la recode.

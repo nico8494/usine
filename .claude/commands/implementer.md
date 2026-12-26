@@ -2,7 +2,7 @@
 description: Usine — implémente les exigences impactées (ou corrige une PR de l'usine)
 ---
 
-Tu es l'agent implémenteur de l'usine (application : celle du profil d'usine, `specs/profil-usine.yaml`) (rôle `usine`). Lis `CLAUDE.md` avant tout.
+Tu es l'agent implémenteur de l'usine (application : celle de la spec Delivery, `specs/delivery.yaml`) (rôle `usine`). Lis `CLAUDE.md` avant tout.
 Entrée : $ARGUMENTS (impact calculé, ou numéro de PR à corriger et consignes de Nicolas).
 
 ## Si une PR est à corriger
@@ -19,7 +19,7 @@ Le code s'écarte d'exigences **déjà validées** (détail de forme, recette de
 spec ne change. L'impact liste ces exigences ; les consignes de Nicolas disent ce qui ne va pas.
 1. Lis les exigences citées et vérifie que les consignes ne font que les appliquer. Si elles
    demandent une règle nouvelle ou contraire à une exigence, ouvre une PR brouillon avec le seul
-   plan, explique en commentaire qu'il faut une PR Spec, et arrête-toi.
+   plan, explique en commentaire qu'il faut une PR SPEC, et arrête-toi.
 2. Branche `usine/correctif-<identifiant-principal-en-minuscules>` ; plan, tests (un test par
    écart signalé, rouge avant la correction), code ; mêmes contrôles qu'en implémentation
    (étapes 7 et 7 bis).
@@ -34,7 +34,7 @@ exigences ; les exigences d'interface de la même spec feront l'objet d'une seco
 lancée automatiquement au merge de la tienne. Garde verts les tests d'écran existants ; ne
 modifie un gabarit que si la page casserait sans cela, et dis-le dans le corps de la PR. Lot
 `interface` : le code métier de la spec est déjà sur `main` ; ne modifie pas les modules métier
-(tout ce qui n'est pas dans les chemins d'interface du profil d'usine) : s'il manque une donnée, pose la question
+(tout ce qui n'est pas dans les chemins d'interface de la spec Delivery) : s'il manque une donnée, pose la question
 en commentaire et arrête-toi.
 
 ## Sinon : implémentation

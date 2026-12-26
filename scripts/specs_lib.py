@@ -11,8 +11,8 @@ from pathlib import Path
 import yaml
 
 _sys.path.insert(0, str(Path(__file__).resolve().parent))
-from profil import charger as _charger_profil  # noqa: E402
-from profil import racine_app  # noqa: E402
+from delivery import charger as _charger_profil  # noqa: E402
+from delivery import racine_app  # noqa: E402
 
 # Racine de l'application traitée par l'usine (USINE_APP, sinon le dossier courant).
 ROOT = racine_app()
@@ -25,7 +25,7 @@ INV_ID = r"INV-\d{3}"
 NIVEAUX = {"fondation": 0, "metier": 1, "interface": 2}
 NIVEAU_DEFAUT = "metier"
 # Zones dont chaque exigence validée doit citer au moins une norme (REQ-USINE-008) : déclarées
-# dans le profil d'usine de l'application (« normes: true »).
+# dans la spec Delivery de l'application (« normes: true »).
 try:
     ZONES_NORMEES = _charger_profil(ROOT).zones_normees
 except FileNotFoundError:

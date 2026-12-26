@@ -1,10 +1,12 @@
-"""Profil d'usine d'une application (REQ-USINE-014)."""
+"""Spec Delivery d'une application (REQ-USINE-014)."""
+
+from pathlib import Path
 
 import pytest
 import yaml
 from check_sensitive_paths import required_labels
 from choix_modele import OPUS, SONNET, choisir_correction, choisir_implementation
-from profil import charger, lire, verifier
+from delivery import charger, lire, verifier
 
 BASE = {
     "application": "Essai",
@@ -30,7 +32,7 @@ def test_profil_de_l_application_d_essai_lu():
     assert profil.zones_normees == {"calcul"}
     carte = profil.toutes_les_zones()
     assert carte["sensible:calcul"] == ["src/exemple/calcul/"]
-    assert carte["sensible:profil"] == ["specs/profil-usine.yaml"]
+    assert carte["sensible:delivery"] == ["specs/delivery.yaml", "specs/profil-usine.yaml"]
     assert "sensible:harness" in carte
 
 
@@ -42,20 +44,20 @@ def test_profil_valide_sans_erreur():
 
 @pytest.mark.req("REQ-USINE-014")
 def test_garde_fous_du_profil():
-    assert "profil : « zones_sensibles » manquant" in verifier(_avec(zones_sensibles={}))
-    assert "profil : zone « bourse » sans chemin" in verifier(
+    assert "delivery : « zones_sensibles » manquant" in verifier(_avec(zones_sensibles={}))
+    assert "delivery : zone « bourse » sans chemin" in verifier(
         _avec(zones_sensibles={"bourse": {"chemins": []}})
     )
-    assert "profil : la zone « harness » est réservée à l'usine" in verifier(
+    assert "delivery : la zone « harness » est réservée à l'usine" in verifier(
         _avec(zones_sensibles={"harness": {"chemins": ["x/"]}})
     )
     melange = _avec(zones_sensibles={"bourse": {"chemins": ["src/essai/web/ordres/"]}})
     assert any("à la fois sensible et d'interface" in e for e in verifier(melange))
-    assert "profil : préfixe d'interface invalide (attendu REQ-XXX)" in verifier(
+    assert "delivery : préfixe d'interface invalide (attendu REQ-XXX)" in verifier(
         _avec(interface={"prefixe": "IHM", "chemins": ["a/"]})
     )
     assert any("non datée" in e for e in verifier(_avec(historique=["création"])))
-    assert "profil : expert actif sans rôle ni sources" in verifier(_avec(expert={"actif": True}))
+    assert "delivery : expert actif sans rôle ni sources" in verifier(_avec(expert={"actif": True}))
     with pytest.raises(ValueError):
         lire(yaml.safe_dump(_avec(depot="")))
 
@@ -63,11 +65,11 @@ def test_garde_fous_du_profil():
 @pytest.mark.req("REQ-USINE-014")
 def test_zones_sensibles_lues_dans_le_profil():
     requis = required_labels(
-        ["src/exemple/calcul/somme.py", "src/exemple/web/ecran.py", "specs/profil-usine.yaml"]
+        ["src/exemple/calcul/somme.py", "src/exemple/web/ecran.py", "specs/delivery.yaml"]
     )
     assert requis == {
         "sensible:calcul": ["src/exemple/calcul/somme.py"],
-        "sensible:profil": ["specs/profil-usine.yaml"],
+        "sensible:delivery": ["specs/delivery.yaml"],
     }
 
 
@@ -81,30 +83,41 @@ def test_prefixe_d_interface_lu_dans_le_profil():
 
 @pytest.mark.req("REQ-USINE-014")
 def test_revision_du_profil_exige_label_et_historique():
-    from check_profil import verifier as verifier_revision
+    from check_delivery import verifier as verifier_revision
 
     avant = yaml.safe_dump(BASE, allow_unicode=True)
     zone_retiree = _avec(zones_sensibles={"autre": {"chemins": ["src/essai/autre/"]}})
     sans_histo = yaml.safe_dump(zone_retiree, allow_unicode=True)
     assert verifier_revision(avant, avant, set()) == []
     assert verifier_revision(avant, sans_histo, set()) == [
-        "Profil d'usine modifié sans le label « profil:revision »",
-        "Profil d'usine modifié sans nouvelle ligne d'historique datée",
+        "Spec Delivery modifiée sans le label « delivery:revision »",
+        "Spec Delivery modifiée sans nouvelle ligne d'historique datée",
     ]
     zone_retiree["historique"] = [*BASE["historique"], "2027-01-05 : zone bourse renommée"]
     ok = yaml.safe_dump(zone_retiree, allow_unicode=True)
-    assert verifier_revision(avant, ok, {"profil:revision"}) == []
-    assert verifier_revision(avant, None, set())[0].endswith("déclarer son profil d'usine")
+    assert verifier_revision(avant, ok, {"delivery:revision"}) == []
+    assert verifier_revision(avant, None, set())[0].endswith("déclarer sa spec Delivery")
     invalide = yaml.safe_dump(_avec(zones_sensibles={}), allow_unicode=True)
-    assert verifier_revision(avant, invalide, {"profil:revision"}) != []
+    assert verifier_revision(avant, invalide, {"delivery:revision"}) != []
 
 
 @pytest.mark.req("REQ-USINE-014")
 def test_sans_profil_seules_les_zones_fixes_s_appliquent(tmp_path, monkeypatch):
-    """Premier branchement : la base de la PR n'a pas encore de profil d'usine."""
+    """Premier branchement : la base de la PR n'a pas encore de spec Delivery."""
     monkeypatch.setenv("USINE_APP", str(tmp_path))
-    assert required_labels([".github/workflows/ci.yml", "specs/profil-usine.yaml"]) == {
+    assert required_labels([".github/workflows/ci.yml", "specs/delivery.yaml"]) == {
         "sensible:harness": [".github/workflows/ci.yml"],
-        "sensible:profil": ["specs/profil-usine.yaml"],
+        "sensible:delivery": ["specs/delivery.yaml"],
     }
     assert not required_labels(["src/app/calcul.py"])
+
+
+@pytest.mark.req("REQ-USINE-014")
+def test_ancien_nom_lu_tant_que_l_application_ne_l_a_pas_renomme(tmp_path, monkeypatch):
+    """Transition du 27/12/2026 : `specs/profil-usine.yaml` reste lu, et reste sensible."""
+    (tmp_path / "specs").mkdir()
+    source = Path(__file__).parent / "exemple" / "specs" / "delivery.yaml"
+    (tmp_path / "specs" / "profil-usine.yaml").write_text(source.read_text(encoding="utf-8"))
+    monkeypatch.setenv("USINE_APP", str(tmp_path))
+    assert charger().application == "Exemple"
+    assert "sensible:delivery" in required_labels(["specs/profil-usine.yaml"])

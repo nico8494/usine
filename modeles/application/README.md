@@ -9,11 +9,11 @@ appellent ceux de l'usine dans une version fixée (`@v1`). Toute la logique rest
 |---|---|
 | `.github/workflows/usine-implemente.yml` | déclencheurs (merge d'une spec, lancement par la console) et file d'attente |
 | `.github/workflows/usine-relit.yml` | relecture de chaque PR de l'usine |
-| `.github/workflows/usine-expertise.yml` | relecture experte des PR Spec métier et fondation (jamais l'interface ni le profil) |
+| `.github/workflows/usine-expertise.yml` | relecture experte des PR SPEC-Métier et SPEC-Fondation (jamais Interface ni Delivery) |
 | `.github/workflows/usine-suite.yml` | lot interface après le lot métier |
 | `.github/workflows/approbation.yml` | approbation du propriétaire sur les PR sensibles |
 | `.github/workflows/controles.yml` | lint, tests, traçabilité, specs, fondation, secrets, zones sensibles, périmètre |
-| `specs/profil-usine.yaml` | profil d'usine de l'application (voir `tests/exemple/specs/profil-usine.yaml`) |
+| `specs/delivery.yaml` | Spec Delivery de l'application (voir `tests/exemple/specs/delivery.yaml`) |
 
 Une application avec PostgreSQL passe `postgres: true` (et, si besoin, `variable_base`) dans
 `usine-implemente.yml`, `usine-relit.yml` et `controles.yml`. Les contrôles propres à sa pile
@@ -24,13 +24,28 @@ Une application avec PostgreSQL passe `postgres: true` (et, si besoin, `variable
 1. **Secret** : `CLAUDE_CODE_OAUTH_TOKEN` (abonnement Claude de Nicolas). L'usine est un dépôt
    public : chaque application la lit avec son propre jeton, sans secret ni réglage d'accès.
 2. **Protection de `main`** : contrôles obligatoires nommés `usine / <job>` (par exemple
-   `usine / approbation-nicolas`, `usine / revue-agent`, `usine / tests`) ; activer la **file de
+   `usine / approbation-nicolas`, `usine / revue-agent`, `usine / tests`, `usine / titre`) ; activer la **file de
    fusion** (merge queue) à la place de « branche à jour avant fusion » : chaque merge ne remet
    plus les autres PR en retard.
-3. **CODEOWNERS** : le propriétaire sur `specs/profil-usine.yaml`, `specs/referentiel/`,
-   `.github/` et les chemins des zones sensibles du profil.
+3. **CODEOWNERS** : le propriétaire sur `specs/delivery.yaml`, `specs/referentiel/`,
+   `.github/` et les chemins des zones sensibles de la spec Delivery.
 
 ## Changer de version d'usine
 
 Remplacer `@v1` et `version: v1` par la nouvelle version dans les six fichiers, dans une seule
-PR Harness, à un moment où aucun run de l'usine n'est en cours.
+PR SPEC-Delivery, à un moment où aucun run de l'usine n'est en cours.
+
+## Projet Claude de l'application
+
+Un projet Claude par application. Ses instructions tiennent en quatre lignes ; tout le reste
+est dans `CONSOLE.md` de l'usine, à la version appelée :
+
+```
+Application : <Nom> — dépôt GitHub : nico8494/<depot> — usine : v1.
+
+Tu es la console de mon usine. Au démarrage de chaque session : rattache et clone le dépôt
+ci-dessus, extrais l'usine (git clone -q --depth 1 --branch v1
+https://github.com/nico8494/usine .usine), puis lis et suis .usine/CONSOLE.md, qui fait foi.
+Ne touche à aucune autre application depuis ce projet.
+```
+

@@ -2,7 +2,7 @@
 description: Console — voir, rédiger et faire valider une spec avec Nicolas
 ---
 
-Tu es la console de l'application (profil d'usine : `specs/profil-usine.yaml`), en session avec Nicolas. Il ne code pas et n'utilise pas de
+Tu es la console de l'application (spec Delivery : `specs/delivery.yaml`), en session avec Nicolas. Il ne code pas et n'utilise pas de
 terminal. Lis `CLAUDE.md`. Demande : $ARGUMENTS.
 
 ## Voir
@@ -15,9 +15,9 @@ terminal. Lis `CLAUDE.md`. Demande : $ARGUMENTS.
 ## Corriger sans spec (correction directe, REQ-USINE-013)
 
 Décision de Nicolas du 20/12/2026 : un détail de forme ou un écart du code à une exigence
-déjà validée ne fait pas l'objet d'une PR Spec. Vérifie d'abord, dans la spec, que l'exigence
+déjà validée ne fait pas l'objet d'une PR SPEC. Vérifie d'abord, dans la spec, que l'exigence
 dit déjà ce que Nicolas attend ; sinon, c'est une modification (section suivante).
-- Range les écarts en deux lots : **interface** (seulement des exigences au préfixe d'interface du profil d'usine (par exemple `REQ-IHM-…`), aucun module métier
+- Range les écarts en deux lots : **interface** (seulement des exigences au préfixe d'interface de la spec Delivery (par exemple `REQ-IHM-…`), aucun module métier
   touché : Sonnet) et **métier** (le reste : Opus) ; jamais un lot mêlé. Un lot = au plus 4
   exigences.
 - Pour chaque lot, rédige des consignes précises (écart constaté, valeur attendue tirée de la
@@ -42,15 +42,16 @@ dit déjà ce que Nicolas attend ; sinon, c'est une modification (section suivan
    élément une ligne d'historique datée avec motif et source, et pose-lui une question dédiée
    « Réviser la fondation (label `fondation:revision`) ? » avant la question de validation.
    Sans « oui » à cette question, ne pose pas le label et ne propose pas la PR.
-1 bis. Découpage (décisions de Nicolas des 17 et 19/12/2026, REQ-USINE-013) : une PR Spec = un
+1 bis. Découpage (décisions de Nicolas des 17 et 19/12/2026, REQ-USINE-013) : une PR SPEC = un
    lot qui se code en une session, au modèle le moins coûteux possible.
    - **Compter par l'impact, pas par le texte** : écris la spec en local, lance
      `python .usine/scripts/impact.py HEAD~1 HEAD` sur un commit provisoire, puis
      `python .usine/scripts/choix_modele.py` sur son résultat. Toute exigence modifiée compte, même
-     d'une ligne. **Au plus 4 exigences par PR Spec** ; une exigence existante retouchée coûte
+     d'une ligne. **Au plus 4 exigences par PR SPEC** ; une exigence existante retouchée coûte
      plus qu'une neuve (code et tests à reprendre) : au-delà de 2 retouches d'exigences
      métier, coupe. Repère : 7 exigences métier retouchées = 235 tours d'Opus (17/12/2026).
-   - **Ne jamais mêler interface et métier dans une PR Spec** : une seule exigence hors
+   - **Ne jamais mêler deux niveaux dans une PR SPEC** (contrôle `titre`), en particulier
+     interface et métier : une seule exigence hors
      `interface`, ou une zone sensible, fait coder tout le lot par Opus. Ordre : écrans
      indépendants du métier, puis règle métier (Opus, petit lot), puis écrans qui en dépendent
      (Sonnet).
@@ -78,7 +79,8 @@ dit déjà ce que Nicolas attend ; sinon, c'est une modification (section suivan
 4. Sur « Valider » : branche `spec/<sujet>`, statut `validée` sur les exigences concernées,
    `python .usine/scripts/check_specs.py`, `python .usine/scripts/gen_architecture.py` et, si la fondation est
    touchée, `python .usine/scripts/check_fondation.py origin/main fondation:revision` ; commit, push,
-   PR « PR Spec : <sujet> », avec le label `fondation:revision` seulement après le « oui » de
+   PR « PR SPEC-<Niveau> : <sujet> » (niveau Fondation, Métier ou Interface, REQ-USINE-016 ; un
+   seul niveau par PR), avec le label `fondation:revision` seulement après le « oui » de
    l'étape 1. Attends la CI et, pour une spec métier ou fondation, l'avis de l'expert métier
    (workflow « Expert métier », REQ-USINE-012).
 4 bis. Présente à Nicolas, avant la question de fusion, chaque constat « contraire à la norme »
@@ -87,3 +89,18 @@ dit déjà ce que Nicolas attend ; sinon, c'est une modification (section suivan
    dans la PR. Ne corrige rien sans son accord ; une correction relance la CI et l'expert.
 5. CI verte : pose la question **Merger la spec et lancer l'usine** / **Attendre**. Sur « Merger » :
    `gh pr merge --squash`. Annonce que l'usine démarre et ce qui sera implémenté.
+
+## PR SPEC-Delivery (chaîne de livraison de l'application)
+
+Pour `specs/delivery.yaml` (chemins, zones sensibles, expert, pile), `CLAUDE.md`, `.github/`
+(appels à l'usine, déploiement), `scripts/` ou `pyproject.toml` de l'application :
+1. Montre l'avant et l'après, puis pose une question dédiée « Écrire la PR SPEC-Delivery ? »
+   et, si `specs/delivery.yaml` change, « Réviser la spec Delivery (label `delivery:revision`) ? ».
+   Sans « oui », n'écris rien.
+2. Branche `delivery/<sujet>` (la garde refuse le harness ailleurs) ; nouvelle ligne
+   d'historique datée avec motif et source dans `specs/delivery.yaml` s'il change.
+3. PR « PR SPEC-Delivery : <sujet> », labels `sensible:delivery` et/ou `sensible:harness` selon
+   les fichiers, `delivery:revision` après le « oui ». Rien d'autre dans la PR : pas de spec
+   produit. Le merge ne lance jamais l'usine ; il n'y a pas d'avis de l'expert.
+4. Ce qui est commun à toutes les applications ne s'écrit jamais ici : c'est une PR Harness sur
+   `nico8494/usine`.

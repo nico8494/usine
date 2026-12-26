@@ -7,7 +7,8 @@ le motif est renvoyé à l'agent sur la sortie d'erreur.
 Rôles (variable d'environnement USINE_ROLE) :
 - « usine » : agents de GitHub Actions, règles strictes ; le harness leur est toujours interdit ;
 - absent : session de console avec Nicolas présent ; le harness ne s'y écrit que sur une
-  branche « harness/… » (jamais sur main), après le « oui » explicite de Nicolas pour cette PR ;
+  branche « delivery/… » (application) ou « harness/… » (usine), jamais sur main, après le
+  « oui » explicite de Nicolas pour cette PR ;
 - « expert » : expert métier (REQ-USINE-012), lecture seule ; il ne lit sur le web que les
   sources officielles ; son avis est publié par le workflow, pas par lui.
 """
@@ -22,7 +23,16 @@ import subprocess
 import sys
 from pathlib import Path, PurePosixPath
 
-HARNESS = ("CLAUDE.md", ".claude/", ".github/", "scripts/", ".usine/", "specs/profil-usine.yaml")
+BRANCHES_CONSOLE = ("delivery/", "harness/")
+HARNESS = (
+    "CLAUDE.md",
+    ".claude/",
+    ".github/",
+    "scripts/",
+    ".usine/",
+    "specs/delivery.yaml",
+    "specs/profil-usine.yaml",
+)
 OUTILS_ECRITURE = {"Write", "Edit", "MultiEdit", "NotebookEdit"}
 OUTILS_LECTURE = {"Read"}
 COMMANDES_EXPERT = (
@@ -54,12 +64,13 @@ def dans_harness(chemin: str) -> bool:
 
 
 def harness_autorise(role: str, branche: str | None) -> bool:
-    """REQ-USINE-005 : seule la console, sur une branche « harness/… », écrit le harness."""
-    return role != "usine" and bool(branche) and branche.startswith("harness/")
+    """REQ-USINE-005 : seule la console écrit le harness, sur une branche « delivery/… » dans une
+    application (PR SPEC-Delivery) ou « harness/… » dans l'usine (PR Harness)."""
+    return role != "usine" and bool(branche) and branche.startswith(BRANCHES_CONSOLE)
 
 
 def sources_expert(projet: str = "") -> tuple[str, ...]:
-    """REQ-USINE-012 : seules sources web de l'expert métier, celles de son profil d'usine."""
+    """REQ-USINE-012 : seules sources web de l'expert métier, celles de sa spec Delivery."""
     from urllib.parse import urlparse
 
     for dossier in (
@@ -69,7 +80,7 @@ def sources_expert(projet: str = "") -> tuple[str, ...]:
         if dossier.is_dir():
             sys.path.insert(0, str(dossier))
     try:
-        from profil import charger
+        from delivery import charger
 
         sources = charger(Path(projet) if projet else None).expert.get("sources") or []
     except Exception:  # noqa: BLE001 — profil absent ou illisible : aucune source permise
@@ -91,7 +102,7 @@ def verifier_expert(outil: str, entree: dict, sources: tuple[str, ...] = ()) -> 
     if outil in OUTILS_ECRITURE:
         return "Rôle expert : lecture seule, aucune écriture de fichier."
     if outil == "WebFetch" and not source_officielle(entree.get("url", ""), sources):
-        return "Rôle expert : seules les sources de son profil d'usine sont permises."
+        return "Rôle expert : seules les sources de sa spec Delivery sont permises."
     if outil == "WebSearch":
         return "Rôle expert : pas de recherche web libre ; aller sur une source officielle."
     if outil == "Bash":
@@ -114,7 +125,8 @@ def verifier_fichier(outil: str, chemin: str, role: str, branche: str | None = N
         if dans_harness(chemin) and not harness_autorise(role, branche):
             return (
                 f"Écriture interdite sur le harness ({chemin}). Seule la console l'écrit, sur "
-                "une branche « harness/… », après le « oui » explicite de Nicolas."
+                "une branche « delivery/… » (ou « harness/… » dans l'usine), après le « oui » "
+                "explicite de Nicolas."
             )
         if role == "usine" and chemin.startswith("specs/"):
             return "Rôle usine : les specs appartiennent à Nicolas, écriture interdite."
@@ -139,7 +151,7 @@ ECRITURE_SHELL = re.compile(
     r"|\bgit\s+(mv|rm|checkout|restore)\b|\b(python3?|perl|ruby|node)\b)"
 )
 HARNESS_SHELL = re.compile(
-    r"(^|[\s'\"=/])(CLAUDE\.md|\.claude/|\.github/|scripts/|\.usine/|specs/profil-usine\.yaml)"
+    r"(^|[\s'\"=/])(CLAUDE\.md|\.claude/|\.github/|scripts/|\.usine/|specs/delivery\.yaml|specs/profil-usine\.yaml)"
 )
 # Exécution d'un script du harness : arguments sans redirection ni chaînage ; « 2>&1 » et
 # filtres en lecture seule (head, tail, grep) acceptés (REQ-USINE-005).
@@ -168,8 +180,8 @@ def ecrit_le_harness(commande: str) -> bool:
 def verifier_bash(commande: str, role: str, branche: str | None = None) -> str | None:
     if ecrit_le_harness(commande) and not harness_autorise(role, branche):
         return (
-            "Modification du harness par le shell interdite hors d'une branche « harness/… » "
-            "de la console."
+            "Modification du harness par le shell interdite hors d'une branche « delivery/… » "
+            "ou « harness/… » de la console."
         )
     if (
         re.search(r"(^|[\s/'\"=<>])\.env(\.[A-Za-z0-9_-]+)?(\s|$|['\"])", commande)

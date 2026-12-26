@@ -100,15 +100,18 @@
 - **Statut** : validée
 - **Contexte** : les garde-fous ne doivent pas pouvoir être contournés par l'agent. Décision
   de Nicolas du 10/12/2026 : la console (rôle absent) écrit le harness, avec son « oui »
-  explicite pour chaque PR Harness, uniquement sur une branche « harness/… » ; l'usine jamais.
+  explicite pour chaque PR, uniquement sur une branche dédiée ; l'usine jamais. Révision du
+  27/12/2026 (décision de Nicolas : « PR Harness » désigne les PR de `nico8494/usine` ; dans une
+  application, le harness s'écrit dans une PR SPEC-Delivery) : branche `delivery/…` dans une
+  application, `harness/…` dans l'usine.
 
 ### Règle
 
 | Condition | Résultat |
 |---|---|
 | Rôle `usine` : écriture sur le harness (`CLAUDE.md`, `.claude/`, `.github/`, `scripts/`), par un outil ou par le shell | Bloquée, quelle que soit la branche |
-| Console : écriture sur le harness sur une branche autre que `harness/…` (dont `main`), ou branche inconnue | Bloquée |
-| Console : écriture sur le harness sur une branche `harness/…` | Autorisée |
+| Console : écriture sur le harness sur une branche autre que `delivery/…` ou `harness/…` (dont `main`), ou branche inconnue | Bloquée |
+| Console : écriture sur le harness sur une branche `delivery/…` ou `harness/…` | Autorisée |
 | Exécution d'un script du harness (`python scripts/<x>.py`), avec ou sans `2>&1` et un filtre en lecture seule (head, tail, grep) ; aucune redirection vers un fichier ni substitution de commande | Autorisée |
 | Lecture ou écriture d'un fichier `.env` | Bloquée |
 | `git push` vers `main`, ou avec `--force` | Bloqué |
@@ -372,39 +375,44 @@ modification. Une différence d'espaces en fin de ligne n'est pas une modificati
   et `tests/web/` : `claude-sonnet-5-5` ; même PR modifiant `src/nexio_compta/affectation/` :
   `claude-opus-5-5`.
 
-## REQ-USINE-014 — Profil d'usine de l'application
+## REQ-USINE-014 — Spec Delivery de l'application
 
 - **Statut** : validée
 - **Contexte** : décision de Nicolas du 26/12/2026 : une seule usine pour toutes les
   applications ; ce qui varie d'une application à l'autre n'est plus dans le harness mais dans
-  son profil d'usine, axe « fabrication », verrouillé comme la fondation et jamais relu par
-  l'expert métier.
+  sa spec Delivery, axe « fabrication », verrouillé comme la fondation et jamais relu par
+  l'expert métier. Révision du 27/12/2026 (décision de Nicolas) : « profil d'usine »
+  (`specs/profil-usine.yaml`) devient « spec Delivery » (`specs/delivery.yaml`), labels
+  `delivery:revision` et `sensible:delivery`.
 
 ### Règle
 
 | Élément | Règle |
 |---|---|
-| Fichier | `specs/profil-usine.yaml` du dépôt de l'application ; racine de l'application : variable `USINE_APP`, sinon le dossier courant |
+| Fichier | `specs/delivery.yaml` du dépôt de l'application ; à défaut, ancien nom `specs/profil-usine.yaml`, lu et sensible de la même façon tant que l'application ne l'a pas renommé ; racine de l'application : variable `USINE_APP`, sinon le dossier courant |
 | Champs obligatoires | `application`, `depot`, `code`, `interface` (`prefixe` au format `REQ-XXX`, `chemins`), `zones_sensibles` (au moins une, chacune avec au moins un chemin ; `normes` facultatif), `historique` (lignes `AAAA-MM-JJ : …`) |
 | Champs facultatifs | `expert` (`actif`, `role`, `contexte`, `sources` ; actif ⇒ rôle et sources), `proprietaire` (par défaut le titulaire du dépôt) |
-| Garde-fous | zones `harness` et `profil` réservées à l'usine ; aucun chemin à la fois sensible et d'interface |
+| Garde-fous | zones `harness` et `delivery` réservées à l'usine ; aucun chemin à la fois sensible et d'interface |
 | Usage | zones sensibles et labels (`check_sensitive_paths`), zones normées (`check_specs`), préfixe et chemins d'interface pour Sonnet (`choix_modele`), sources de l'expert (garde, `avis_expert`), propriétaire qui approuve (`check_approbation`), nom de l'application (`gen_architecture`) |
-| Révision | toute modification exige le label `profil:revision` et une nouvelle ligne d'historique ; le profil reste valide (`check_profil`) ; label `sensible:profil` sur la PR |
+| Révision | toute modification exige le label `delivery:revision` et une nouvelle ligne d'historique ; le profil reste valide (`check_delivery`) ; label `sensible:delivery` sur la PR |
 
 ### Critères d'acceptation
 
 - Application d'essai : préfixe `REQ-IHM`, zones normées `{calcul}`, carte des labels avec
-  `sensible:calcul` → `src/exemple/calcul/`, `sensible:profil` → `specs/profil-usine.yaml` et
+  `sensible:calcul` → `src/exemple/calcul/`, `sensible:delivery` → `specs/delivery.yaml` et
   `sensible:harness`.
 - Profil sans zone sensible, zone sans chemin, zone nommée `harness`, chemin
   `src/essai/web/ordres/` à la fois sensible et d'interface (`src/essai/web/`), préfixe `IHM`,
   historique non daté, expert actif sans rôle : chacun refusé avec son motif.
 - Modifications `src/exemple/calcul/somme.py`, `src/exemple/web/ecran.py`,
-  `specs/profil-usine.yaml` : labels requis `sensible:calcul` et `sensible:profil` seulement.
+  `specs/delivery.yaml` : labels requis `sensible:calcul` et `sensible:delivery` seulement.
 - « PR Code : REQ-IHM-001 — écran » sans label : `claude-sonnet-5-5` ; « PR Code : REQ-CALC-001 »
   : `claude-opus-5-5`.
 - Profil modifié sans label ni historique : deux erreurs ; avec le label et une ligne
   « 2027-01-05 : … » : aucune ; profil absent ou invalide : erreur.
+- Application dont le fichier s'appelle encore `specs/profil-usine.yaml` : lu (application
+  « Exemple ») ; sa modification exige `sensible:delivery`.
+- Base sans aucun des deux fichiers (premier branchement) : seules les zones fixes s'appliquent.
 
 ## REQ-USINE-015 — Workflows réutilisables et appel des applications
 
@@ -420,7 +428,7 @@ modification. Une différence d'espaces en fin de ligne n'est pas une modificati
 | Usine dans un run | extraite à la version demandée dans `.usine/`, exclue des commits de l'application (`.git/info/exclude`) et de ses tests (`PYTEST_ADDOPTS`) |
 | Modèles d'appel | `modeles/application/.github/workflows/<même nom>` : un seul job `uses: nico8494/usine/.github/workflows/<nom>@v1`, `version: v1`, `secrets: inherit` |
 | Cible de l'impact | fixée au merge de la spec (`github.sha`), jamais au `main` du moment du lancement (correctif des PR 147 et 150 de Nexio Compta, 21/12/2026) |
-| Expert métier | jamais déclenché par `specs/interface/` ni par `specs/profil-usine.yaml` ; inactif si le profil le dit |
+| Expert métier | jamais déclenché par `specs/interface/` ni par `specs/delivery.yaml` ; inactif si le profil le dit |
 | File de fusion | les modèles déclenchent `merge_group` ; relecture et approbation, déjà faites sur la PR, y passent d'office |
 
 ### Critères d'acceptation
@@ -430,4 +438,38 @@ modification. Une différence d'espaces en fin de ligne n'est pas une modificati
 - Chaque modèle appelle `nico8494/usine/.github/workflows/<nom>@v1` avec `version: v1` et
   `secrets: inherit`.
 - Le lancement après merge passe `-f cible="$CIBLE"` avec `CIBLE: ${{ github.sha }}`.
-- Le modèle de l'expert exclut `!specs/profil-usine.yaml` et `!specs/interface/**`.
+- Le modèle de l'expert exclut `!specs/delivery.yaml` et `!specs/interface/**`.
+
+## REQ-USINE-016 — Types de PR et niveau des PR SPEC
+
+- **Statut** : validée
+- **Contexte** : décision de Nicolas du 26/12/2026 : « PR Harness » désigne seulement les PR
+  qui modifient l'usine (`nico8494/usine`) ; dans une application, toute PR qui n'est pas de
+  l'usine est une PR SPEC, et son titre annonce son niveau (« PR SPEC-Fondation »…). Le niveau
+  déclenche l'expert et l'usine : il est contrôlé.
+
+### Règle
+
+| Élément | Règle |
+|---|---|
+| Titre | `PR SPEC-<Niveau> : <sujet>`, niveau parmi `Fondation`, `Métier` (ou `Metier`), `Interface`, `Delivery` ; obligatoire pour toute PR d'application dont l'auteur n'est pas `claude[bot]` |
+| Niveau des fichiers | `specs/delivery.yaml` (ou son ancien nom), `CLAUDE.md`, `.claude/`, `.github/`, `scripts/`, `pyproject.toml` et tout fichier hors `specs/`, `src/`, `tests/`, `plans/`, `docs/architecture.md` : Delivery ; `specs/referentiel/` et toute exigence de fondation ajoutée, modifiée ou retirée : Fondation ; `specs/<module>/` d'un module de niveau `interface` : Interface ; autre fichier de `specs/` : Métier ; `src/`, `tests/`, `plans/`, `docs/architecture.md` : sans niveau |
+| Concordance (contrôle `titre`) | un seul niveau par PR, Fondation pouvant s'accompagner de fichiers Métier ; le niveau du titre est celui des fichiers ; sinon bloqué |
+| Expert métier | déclenché par les titres `PR SPEC-Fondation` et `PR SPEC-Métier` seulement |
+| Usine au merge | jamais pour `PR SPEC-Delivery`, ni avec `[usine:skip]` |
+| PR Harness | dans `nico8494/usine` seulement, branche `harness/…`, mergée par Nicolas ; l'étiquette de version est déplacée ensuite |
+
+### Critères d'acceptation
+
+- « PR SPEC-Métier : x » et « PR SPEC-Metier : x » : Métier ; « PR Spec : x », « PR SPEC-Ecran : x »
+  et « PR SPEC-Interface:x » : titre invalide.
+- `specs/interface/REQ-IHM.md` + `plans/x.json` : Interface ; `specs/calcul/REQ-CALC.md` :
+  Métier ; `specs/referentiel/NORMES.md` : Fondation ; `specs/delivery.yaml`,
+  `.github/workflows/ci.yml`, `CLAUDE.md`, `scripts/assets.py`, `Dockerfile` : Delivery ;
+  `src/…`, `tests/…` : aucun niveau.
+- « PR SPEC-Interface » pour des fichiers Métier : « Titre « PR SPEC-Interface » pour des
+  fichiers de niveau Métier » ; Métier + Interface : « Un seul niveau par PR SPEC » ;
+  Fondation + Métier sous « PR SPEC-Fondation » : accepté ; PR de `claude[bot]` : jamais
+  contrôlée.
+- Le workflow de l'expert ne se déclenche que sur `PR SPEC-Fondation` et `PR SPEC-Métier` ;
+  celui de l'usine ignore un commit « PR SPEC-Delivery … ».

@@ -24,7 +24,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from check_sensitive_paths import required_labels  # noqa: E402
-from profil import charger as _charger_profil
+from delivery import charger as _charger_profil
 
 
 def _proprietaire() -> str:

@@ -4,7 +4,7 @@
 
 Règles propres à l'application, en plus de celles de l'usine (importées ci-dessus). Tout ce que
 l'usine doit savoir d'elle (chemins, zones sensibles, expert, pile) est dans
-`specs/profil-usine.yaml`.
+`specs/delivery.yaml`.
 
 ## Invariants (jamais négociables)
 
