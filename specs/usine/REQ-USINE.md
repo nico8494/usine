@@ -429,6 +429,7 @@ modification. Une différence d'espaces en fin de ligne n'est pas une modificati
 | Modèles d'appel | `modeles/application/.github/workflows/<même nom>` : un seul job `uses: nico8494/usine/.github/workflows/<nom>@v1`, `version: v1`, `secrets: inherit` |
 | Cible de l'impact | fixée au merge de la spec (`github.sha`), jamais au `main` du moment du lancement (correctif des PR 147 et 150 de Nexio Compta, 21/12/2026) |
 | Expert métier | jamais déclenché par `specs/interface/` ni par `specs/delivery.yaml` ; inactif si le profil le dit |
+| Version (révision du 27/12/2026, décision de Nicolas) | après chaque merge dans `main` de l'usine, CI verte, le workflow `ci-usine` déplace l'étiquette `v1` sur le commit mergé ; un changement incompatible ne se merge pas dans `main` et prépare une `v2` sur sa propre branche |
 | File de fusion | les modèles déclenchent `merge_group` ; relecture et approbation, déjà faites sur la PR, y passent d'office |
 
 ### Critères d'acceptation
@@ -462,7 +463,7 @@ modification. Une différence d'espaces en fin de ligne n'est pas une modificati
 | Concordance (contrôle `titre`) | un seul niveau par PR, Fondation pouvant s'accompagner de fichiers Métier ; le niveau du titre est celui des fichiers ; sinon bloqué |
 | Expert métier | déclenché par les titres `PR SPEC-Fondation` et `PR SPEC-Métier` seulement |
 | Usine au merge | jamais pour `PR SPEC-Delivery`, ni avec `[usine:skip]` |
-| PR Harness | dans `nico8494/usine` seulement, branche `harness/…`, mergée par Nicolas ; l'étiquette de version est déplacée ensuite |
+| PR Harness | dans `nico8494/usine` seulement, branche `harness/…`, mergée par Nicolas ; l'étiquette `v1` suit `main` automatiquement (REQ-USINE-015) |
 
 ### Critères d'acceptation
 

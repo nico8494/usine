@@ -111,3 +111,16 @@ def test_le_controle_titre_fait_partie_des_controles():
     jobs = _charger(RACINE / ".github/workflows/controles.yml")["jobs"]
     textes = " ".join(str(e.get("run", "")) for e in jobs["titre"]["steps"])
     assert "check_titre.py" in textes
+
+
+@pytest.mark.req("REQ-USINE-015")
+def test_v1_suit_main_apres_chaque_merge_a_ci_verte():
+    ci = _charger(RACINE / ".github/workflows/ci-usine.yml")
+    version = ci["jobs"]["version"]
+    assert version["needs"] == "tests"
+    assert "refs/heads/main" in version["if"] and "push" in version["if"]
+    assert version["permissions"] == {"contents": "write"}
+    assert ci["permissions"] == {"contents": "read"}
+    texte = " ".join(str(e.get("run", "")) for e in version["steps"])
+    assert 'git tag -f v1 "$GITHUB_SHA"' in texte
+    assert "git push -f origin refs/tags/v1" in texte
