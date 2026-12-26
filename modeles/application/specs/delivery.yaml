@@ -1,24 +1,22 @@
-# Spec Delivery de l'application d'essai (niveau Delivery, verrouillé).
-application: Exemple
-depot: nico8494/exemple
-code: src/exemple/
+# Spec Delivery de l'application (niveau Delivery, verrouillé : label delivery:revision,
+# « oui » explicite de Nicolas, ligne d'historique datée ; jamais relue par l'expert métier).
+# Remplacer __NOM__, __DEPOT__ et __APP__ (nom du paquet Python, en minuscules).
+application: __NOM__
+depot: nico8494/__DEPOT__
+code: src/__APP__/
 interface:
   prefixe: REQ-IHM
-  chemins: [src/exemple/web/, tests/web/]
+  chemins: [src/__APP__/web/, src/__APP__/templates/, tests/web/]
+# Au moins une zone sensible : approbation de Nicolas pour toute PR qui la touche.
 zones_sensibles:
-  schema:
-    chemins: [migrations/, src/exemple/db/]
-    normes: false
-  calcul:
-    chemins: [src/exemple/calcul/]
-    normes: true
   infra:
-    chemins: [infra/, deploy/, Dockerfile]
+    chemins: [infra/, deploy/, Dockerfile, src/__APP__/auth/]
     normes: false
+# Expert métier : relit les PR SPEC-Métier et SPEC-Fondation ; actif ⇒ rôle et sources.
 expert:
-  actif: true
-  role: expert du domaine de l'application d'essai
-  contexte: application d'essai, sans usage réel
-  sources: [https://www.legifrance.gouv.fr, https://bofip.impots.gouv.fr]
+  actif: false
+  role: ""
+  contexte: ""
+  sources: []
 historique:
-  - "2026-12-26 : création (source : décision de Nicolas du 26/12/2026)"
+  - "AAAA-MM-JJ : création (source : décision de Nicolas du JJ/MM/AAAA)"

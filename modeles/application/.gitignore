@@ -1,0 +1,19 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+
+# Secrets : jamais dans le dépôt
+.env
+.env.*
+
+# Usine commune (nico8494/usine) : extraite dans .usine/ à chaque run et dans la console,
+# avec ses commandes, sa garde et ses réglages d'agents. Jamais versée dans ce dépôt.
+.usine/
+.claude/commands/
+.claude/hooks/
+.claude/settings.json
+changed.txt

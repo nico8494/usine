@@ -28,12 +28,12 @@ dit déjà ce que Nicolas attend ; sinon, c'est une modification (section suivan
 ## Modifier
 
 1. Détermine le niveau (REQ-USINE-009) et prends le gabarit correspondant :
-   - **métier** (back) : `specs/_gabarits/exigences.md` ;
-   - **interface** (écran) : `specs/_gabarits/exigence_interface.md` — ligne « Données » citant
+   - **métier** (back) : `.usine/gabarits/exigences.md` ;
+   - **interface** (écran) : `.usine/gabarits/exigence_interface.md` — ligne « Données » citant
      l'exigence métier qui fournit chaque valeur, aucun calcul, pas de normes ; s'il manque une
      donnée côté métier, rédige d'abord l'exigence métier ;
    - **fondation** (norme, invariant, exigence « Niveau : fondation ») :
-     `specs/_gabarits/exigence_fondation.md`.
+     `.usine/gabarits/exigence_fondation.md`.
    Nouvel identifiant à la suite (jamais réutilisé), règle en table, critères d'acceptation
    chiffrés. Pour une règle d'une zone normée, cite la source admise par le profil d'expert et vérifie-la ; reprends
    les valeurs du jeu de référence quand c'est possible. Respecte les dépendances : la fondation

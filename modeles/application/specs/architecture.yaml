@@ -1,0 +1,9 @@
+# Architecture fonctionnelle de l'application : modules et contrats.
+# - Chaque module a un dossier specs/<id>/ avec un module.md (gabarit .usine/gabarits/module.md)
+#   et ses fichiers REQ-<PREFIXE>.md.
+# - « code » : chemins du dépôt qui appartiennent au module (calcul d'impact).
+# - « sensible » : zone sensible de la spec Delivery, ou false.
+# - « niveau » : metier (back) ou interface (écrans).
+# Le schéma docs/architecture.md est généré par .usine/scripts/gen_architecture.py.
+modules: {}
+contrats: {}

@@ -89,7 +89,7 @@ Pour une telle PR, un test vérifie un résultat chiffré issu du jeu de référ
 
 | PR | Dépôt | Écrite par | Contenu | Expert métier | Usine lancée au merge |
 |---|---|---|---|---|---|
-| PR Harness | `nico8494/usine` | console | fonctionnement commun de l'usine | non | non ; étiquette de version déplacée ensuite |
+| PR Harness | `nico8494/usine` | console | fonctionnement commun de l'usine | non | non ; l'étiquette `v1` suit `main` automatiquement (CI verte) |
 | PR SPEC-Fondation | application | console | fondation | oui | oui (Opus) |
 | PR SPEC-Métier | application | console | modules back | oui | oui (Opus) |
 | PR SPEC-Interface | application | console | écrans | non | oui (Sonnet) |

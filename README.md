@@ -15,4 +15,6 @@ expert métier) et les contrôles qui transforment des specs validées en code, 
 Les scripts s'exécutent contre le dépôt d'une application : `USINE_APP=<dossier>` ou le dossier
 courant. `tests/exemple/` est une petite application d'essai qui sert de banc de test.
 
-Version publiée : `v1` (étiquette déplacée après chaque PR Harness compatible).
+Version publiée : `v1`. Après chaque merge dans `main` (CI verte), le workflow `ci-usine` déplace
+l'étiquette `v1` sur le commit mergé : les applications reçoivent la correction sans
+manipulation. Un changement incompatible ne se merge pas dans `main` : il prépare une `v2`.
