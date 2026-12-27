@@ -1,0 +1,20 @@
+name: Version
+
+# REQ-USINE-017 : après chaque merge dans main à CI verte, l'étiquette v1 suit main ; les
+# applications installent building-blocks@v1. Un changement incompatible prépare une v2.
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [main]
+
+permissions:
+  contents: write
+
+jobs:
+  usine:
+    if: github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push'
+    uses: nico8494/usine/.github/workflows/version.yml@v1
+    with:
+      version: v1
+      sha: ${{ github.event.workflow_run.head_sha }}

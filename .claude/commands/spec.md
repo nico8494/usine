@@ -27,6 +27,16 @@ dit déjà ce que Nicolas attend ; sinon, c'est une modification (section suivan
 
 ## Modifier
 
+0. **Réutilise avant d'écrire (REQ-USINE-017)** : si le besoin est technique et non propre à
+   l'application (lecture de document par IA, connexion, stockage de fichiers…), consulte le
+   catalogue des building blocks, `docs/architecture.md` de `nico8494/building-blocks`
+   (`git clone -q --depth 1 --branch v1 https://github.com/nico8494/building-blocks
+   .building-blocks`). Si un building block couvre le besoin, propose à Nicolas de le
+   déclarer (PR SPEC-Delivery : section `building_blocks` et dépendance de `pyproject.toml`),
+   puis écris l'exigence métier en ne décrivant que la partie propre à l'application et en
+   citant le building block. S'il le couvre en partie, propose de l'enrichir dans
+   `nico8494/building-blocks` plutôt que de recoder ici. Si rien n'existe et que le besoin
+   servira à d'autres applications, propose d'en faire un building block.
 1. Détermine le niveau (REQ-USINE-009) et prends le gabarit correspondant :
    - **métier** (back) : `.usine/gabarits/exigences.md` ;
    - **interface** (écran) : `.usine/gabarits/exigence_interface.md` — ligne « Données » citant

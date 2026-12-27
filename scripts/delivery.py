@@ -53,6 +53,9 @@ class Profil:
     chemins_interface: tuple[str, ...]
     zones: dict[str, Zone] = field(default_factory=dict)
     expert: dict = field(default_factory=dict)
+    # REQ-USINE-017 : building blocks de nico8494/building-blocks utilisés par l'application.
+    building_blocks: tuple[str, ...] = ()
+    version_building_blocks: str = ""
     historique: list[str] = field(default_factory=list)
     proprietaire: str = ""
 
@@ -74,19 +77,23 @@ def lire(texte: str) -> Profil:
     erreurs = verifier(donnees)
     if erreurs:
         raise ValueError("; ".join(erreurs))
-    interface = donnees["interface"]
+    interface = donnees.get("interface") or {}
+    blocs = donnees.get("building_blocks") or {}
     return Profil(
         application=donnees["application"],
         depot=donnees["depot"],
         code=donnees["code"],
-        prefixe_interface=interface["prefixe"],
-        chemins_interface=tuple(interface["chemins"]),
+        # Sans écrans (dépôt des building blocks) : aucune exigence ni chemin d'interface.
+        prefixe_interface=str(interface.get("prefixe") or ""),
+        chemins_interface=tuple(interface.get("chemins") or ()),
         zones={
             nom: Zone(nom, list(z.get("chemins") or []), bool(z.get("normes", False)))
             for nom, z in (donnees.get("zones_sensibles") or {}).items()
         },
         expert=donnees.get("expert") or {"actif": False},
         historique=[str(h) for h in donnees.get("historique") or []],
+        building_blocks=tuple(blocs.get("utilises") or ()),
+        version_building_blocks=str(blocs.get("version") or ""),
         # Valide les specs et approuve les PR sensibles ; par défaut, le titulaire du dépôt.
         proprietaire=str(donnees.get("proprietaire") or donnees["depot"].split("/")[0]),
     )
@@ -95,7 +102,7 @@ def lire(texte: str) -> Profil:
 def verifier(donnees: dict) -> list[str]:
     """Garde-fous du profil : champs obligatoires, aucune zone vide, historique daté."""
     erreurs = []
-    for cle in ("application", "depot", "code", "interface", "zones_sensibles", "historique"):
+    for cle in ("application", "depot", "code", "zones_sensibles", "historique"):
         if not donnees.get(cle):
             erreurs.append(f"delivery : « {cle} » manquant")
     interface = donnees.get("interface") or {}
@@ -103,6 +110,13 @@ def verifier(donnees: dict) -> list[str]:
         erreurs.append("delivery : préfixe d'interface invalide (attendu REQ-XXX)")
     if interface and not interface.get("chemins"):
         erreurs.append("delivery : aucun chemin d'interface")
+    blocs = donnees.get("building_blocks")
+    if blocs is not None:
+        if not isinstance(blocs, dict) or not re.fullmatch(r"v\d+", str(blocs.get("version", ""))):
+            erreurs.append("delivery : building_blocks sans version (attendu v1, v2…)")
+        utilises = (blocs or {}).get("utilises") if isinstance(blocs, dict) else None
+        if not utilises or not all(re.fullmatch(r"[a-z][a-z0-9_]*", str(u)) for u in utilises):
+            erreurs.append("delivery : building_blocks.utilises vide ou nom invalide")
     for nom, zone in (donnees.get("zones_sensibles") or {}).items():
         if nom in ZONES_FIXES:
             erreurs.append(f"delivery : la zone « {nom} » est réservée à l'usine")

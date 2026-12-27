@@ -52,6 +52,18 @@ specs, valide et approuve, depuis le chat Claude.
    `python .usine/scripts/gen_architecture.py --check` et les contrôles propres à la pile
    listés dans le `CLAUDE.md` de l'application doivent passer.
 
+## Building blocks (REQ-USINE-017)
+
+Ce qui est technique et réutilisable entre applications ne se code qu'une fois, dans
+`nico8494/building-blocks` : un dépôt public, fabriqué par l'usine comme une application, un
+module par building block, un paquet Python `building_blocks` (un sous-paquet par building
+block, dépendances propres en extras), une version `v1` qui suit `main` à CI verte. Son
+`docs/architecture.md` est le catalogue. Une application déclare ceux qu'elle utilise dans
+`specs/delivery.yaml` (`building_blocks: {version: v1, utilises: [...]}`) et les installe par
+son `pyproject.toml`. L'implémenteur appelle un building block déclaré et ne réimplémente
+jamais ce qu'il fait ; un manque se corrige dans `nico8494/building-blocks`, jamais par
+contournement dans l'application. Le relecteur le vérifie.
+
 ## Modèles (REQ-USINE-013)
 
 Tout ce que Sonnet peut prendre passe sur Sonnet : une PR qui ne touche que des exigences au

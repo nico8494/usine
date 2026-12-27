@@ -43,6 +43,12 @@ en commentaire et arrête-toi.
    contrats concernés dans `specs/architecture.yaml`, ainsi que les normes qu'elle cite dans
    `specs/referentiel/NORMES.md`. Ignore les exigences `brouillon`. Une exigence qui
    contredirait une norme citée est une ambiguïté (étape 2).
+   **Building blocks (REQ-USINE-017)** : lis la section `building_blocks` de
+   `specs/delivery.yaml`. Pour chaque building block déclaré, lis son contrat (module.md et
+   exigences dans le paquet installé ou sur `nico8494/building-blocks`, à la version
+   déclarée). Ce qu'un building block déclaré fait, tu l'appelles : tu ne le réimplémentes
+   jamais, même partiellement, ni ne le recopies. S'il ne couvre pas un besoin de l'exigence,
+   c'est une ambiguïté (étape 2) : la correction se fait dans le building block, pas ici.
 2. Si une exigence est ambiguë ou contradictoire : ouvre quand même une branche et une PR
    brouillon (`gh pr create --draft`) qui ne contient que le plan, pose la question précise en
    commentaire, et arrête-toi. Ne devine jamais une règle d'une zone sensible.
