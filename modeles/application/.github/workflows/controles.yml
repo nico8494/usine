@@ -6,6 +6,13 @@ on:
   push:
     branches: [main]
   merge_group:
+  # REQ-USINE-018 : retest lancé par nico8494/building-blocks avant de publier une v1.
+  workflow_dispatch:
+    inputs:
+      building_blocks_ref:
+        description: "Commit candidat des building blocks"
+        type: string
+        default: ""
 
 concurrency:
   group: ci-${{ github.ref }}
@@ -20,4 +27,5 @@ jobs:
     with:
       version: v1
       postgres: false
+      building_blocks_ref: ${{ inputs.building_blocks_ref || '' }}
     secrets: inherit

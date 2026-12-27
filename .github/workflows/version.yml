@@ -17,12 +17,39 @@ on:
         description: "Étiquette de version majeure déplacée"
         type: string
         default: v1
+    secrets:
+      USINE_APPS_TOKEN:
+        description: "REQ-USINE-018 : jeton qui lance la CI des applications utilisatrices"
+        required: false
 
 permissions:
   contents: write
 
 jobs:
+  # REQ-USINE-018 : chaque application utilisatrice du registre reste verte avec le commit
+  # candidat ; sinon l'étiquette ne bouge pas.
+  retest:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    steps:
+      - name: Usine (version appelée)
+        uses: actions/checkout@v4
+        with:
+          repository: nico8494/usine
+          ref: ${{ inputs.version }}
+          path: .usine
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install pyyaml
+      - name: Retest des applications utilisatrices
+        env:
+          GH_TOKEN: ${{ secrets.USINE_APPS_TOKEN }}
+          SHA: ${{ inputs.sha }}
+        run: python .usine/scripts/retester.py "$SHA"
+
   version:
+    needs: retest
     runs-on: ubuntu-24.04
     concurrency:
       group: version-${{ inputs.etiquette }}

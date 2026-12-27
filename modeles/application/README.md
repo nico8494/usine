@@ -70,6 +70,11 @@ Ne touche à aucune autre application depuis ce projet.
 
 ## Building blocks
 
+Avant de déclarer un building block, l'application est inscrite avec lui au registre de
+l'usine (`applications.yaml`, PR Harness). Son modèle `controles.yml` accepte le lancement
+manuel `building_blocks_ref` : le dépôt des building blocks s'en sert pour la retester avant
+de publier une nouvelle version (REQ-USINE-018).
+
 Pour utiliser un building block de `nico8494/building-blocks` : section `building_blocks` de
 `specs/delivery.yaml` et ligne de dépendance dans `pyproject.toml` (exemples en commentaire
 dans les deux modèles), dans une PR SPEC-Delivery. Le dépôt des building blocks lui-même suit

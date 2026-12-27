@@ -21,6 +21,10 @@ on:
         description: "Nom de la variable d'environnement qui reçoit l'URL de la base de test"
         type: string
         default: TEST_DATABASE_URL
+      building_blocks_ref:
+        description: "REQ-USINE-018 : commit candidat des building blocks à tester à la place de v1"
+        type: string
+        default: ""
     secrets:
       CLAUDE_CODE_OAUTH_TOKEN:
         required: false
@@ -55,6 +59,14 @@ jobs:
         with:
           python-version: ${{ inputs.python }}
       - run: pip install -e ".[dev]" pyyaml
+      # REQ-USINE-018 : retest d'une application avec le commit candidat des building blocks.
+      - name: Building blocks candidats
+        if: inputs.building_blocks_ref != ''
+        env:
+          REF: ${{ inputs.building_blocks_ref }}
+        run: >-
+          pip install --force-reinstall --no-deps
+          "building-blocks @ git+https://github.com/nico8494/building-blocks@$REF"
       - name: Base de test
         if: inputs.postgres
         env:
@@ -94,6 +106,14 @@ jobs:
         with:
           python-version: ${{ inputs.python }}
       - run: pip install -e ".[dev]" pyyaml
+      # REQ-USINE-018 : retest d'une application avec le commit candidat des building blocks.
+      - name: Building blocks candidats
+        if: inputs.building_blocks_ref != ''
+        env:
+          REF: ${{ inputs.building_blocks_ref }}
+        run: >-
+          pip install --force-reinstall --no-deps
+          "building-blocks @ git+https://github.com/nico8494/building-blocks@$REF"
       - name: Base de test
         if: inputs.postgres
         env:
@@ -103,6 +123,8 @@ jobs:
       - run: pytest -q || [ $? -eq 5 ]
 
   traceability:
+    # Retest déclenché par les building blocks (REQ-USINE-018) : lint et tests seulement.
+    if: github.event_name != 'workflow_dispatch'
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
@@ -135,6 +157,8 @@ jobs:
           fi
 
   specs:
+    # Retest déclenché par les building blocks (REQ-USINE-018) : lint et tests seulement.
+    if: github.event_name != 'workflow_dispatch'
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
@@ -197,6 +221,13 @@ jobs:
           LABELS: ${{ join(github.event.pull_request.labels.*.name, ',') }}
         run: python .usine/scripts/check_delivery.py "$BASE_SHA" "$LABELS"
 
+      # REQ-USINE-018 : rupture de contrat d'un dépôt dont d'autres dépendent.
+      - name: Contrat des building blocks (REQ-USINE-018)
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          LABELS: ${{ join(github.event.pull_request.labels.*.name, ',') }}
+        run: python .usine/scripts/check_contrat.py "$BASE_SHA" "$LABELS"
+
   titre:
     if: github.event_name == 'pull_request'
     runs-on: ubuntu-24.04
@@ -230,6 +261,8 @@ jobs:
           python .usine/scripts/check_titre.py changed.txt "$TITRE" "$AUTEUR" "$BASE_SHA"
 
   secrets:
+    # Retest déclenché par les building blocks (REQ-USINE-018) : lint et tests seulement.
+    if: github.event_name != 'workflow_dispatch'
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4

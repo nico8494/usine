@@ -521,3 +521,34 @@ modification. Une différence d'espaces en fin de ligne n'est pas une modificati
 - Le modèle `version.yml` des building blocks se déclenche à la fin du workflow `CI` sur
   `main`, seulement si elle a réussi, et appelle `nico8494/usine/.github/workflows/version.yml@v1`,
   qui déplace l'étiquette sur le commit testé.
+
+## REQ-USINE-018 — Non-régression des building blocks
+
+- **Statut** : validée
+- **Contexte** : décision de Nicolas du 27/12/2026 : une mise à jour d'un building block faite
+  pour une application ne doit pas casser les autres applications qui l'utilisent ; et la
+  création d'un building block suit des critères écrits.
+
+### Règle
+
+| Élément | Règle |
+|---|---|
+| Création | besoin technique (aucune règle ni vocabulaire d'un domaine), utile à une deuxième application ou générique par nature, variations passées en paramètre ; Nicolas décide ; ordre : building block publié, inscription au registre, PR SPEC-Delivery de l'application, PR SPEC-Métier |
+| Registre | `applications.yaml` de l'usine : nom, dépôt et building blocks de chaque application ; modifié par PR Harness |
+| Déclaration | le contrôle de la spec Delivery refuse un building block que le registre n'inscrit pas pour ce dépôt : « registre de l'usine : <dépôt> absente de applications.yaml… » ou « <noms> non inscrit(s) pour <dépôt>… » |
+| Contrat public | `contrat_public: true` dans la spec Delivery (dépôt des building blocks) : pour chaque exigence validée à la base de la PR, suppression, sortie du statut « validée », ou ligne de la Règle ou des Critères d'acceptation modifiée ou retirée = rupture ; ajout de lignes ou d'exigences = compatible ; Contexte et Historique libres |
+| Rupture | bloquée sans le label `contrat:rupture`, posé après le « oui » de Nicolas à une question dédiée |
+| Retest | après un merge dans `main` des building blocks, avant de déplacer `v1` : pour chaque application du registre qui utilise un building block, lancement de son workflow `controles.yml` (`workflow_dispatch`, entrée `building_blocks_ref` = commit candidat, lint et tests seulement) et attente de sa fin (45 min au plus) ; une seule en échec ou injoignable : `v1` ne bouge pas |
+| Jeton | `USINE_APPS_TOKEN`, secret du dépôt des building blocks : lance la CI des applications |
+
+### Critères d'acceptation
+
+- Registre de l'usine : Nexio Compta sans building block, Cave à vin avec `lecture_ia` ; seule
+  la cave est à retester.
+- `lecture_ia` déclaré par `nico8494/cave-a-vin`, inscrit : accepté ; déclaré par un dépôt
+  absent du registre ou non inscrit pour ce building block : refusé.
+- Ajout d'un critère à une exigence validée, ou Contexte reformulé : compatible ; exigence
+  validée supprimée, passée en brouillon, ou critère « HTTP 503 » reformulé : rupture.
+- Retest : CI de la cave verte → publication ; en échec → « Cave à vin : CI failure », pas de
+  publication ; lancement refusé → « Cave à vin : lancement impossible… » ; aucune application
+  utilisatrice → publication.

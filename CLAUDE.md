@@ -64,6 +64,20 @@ son `pyproject.toml`. L'implémenteur appelle un building block déclaré et ne 
 jamais ce qu'il fait ; un manque se corrige dans `nico8494/building-blocks`, jamais par
 contournement dans l'application. Le relecteur le vérifie.
 
+**Créer un building block** quand le besoin est technique (aucune règle ni aucun vocabulaire
+d'un domaine), sert à une deuxième application ou est générique par nature (connexion,
+stockage de fichiers), et que ce qui varie d'une application à l'autre se passe en paramètre.
+Ordre : PR SPEC-Métier sur `nico8494/building-blocks`, codée et publiée en `v1`, puis la PR
+SPEC-Delivery de l'application qui le déclare.
+
+**Non-régression (REQ-USINE-018)** : le registre `applications.yaml` de l'usine liste chaque
+application et ses building blocks (une application ne peut en déclarer un que s'il y est
+inscrit). Une exigence validée d'un building block est un contrat : la modifier ou la retirer
+est une rupture, bloquée sans le label `contrat:rupture` (« oui » de Nicolas) ; ajouter des
+lignes est compatible. Avant de publier une nouvelle `v1`, le dépôt des building blocks relance
+la CI de chaque application utilisatrice avec le commit candidat : une seule en échec, et `v1`
+ne bouge pas.
+
 ## Modèles (REQ-USINE-013)
 
 Tout ce que Sonnet peut prendre passe sur Sonnet : une PR qui ne touche que des exigences au

@@ -42,7 +42,10 @@ Suis `.usine/modeles/application/README.md` :
    par IA, connexion…) n'est pas un module de l'application ; propose de le déclarer dans la
    section `building_blocks` de la spec Delivery, avec sa dépendance dans `pyproject.toml`,
    dès la PR d'amorçage. Montre à Nicolas, pour chaque module prévu, le building block
-   réutilisé ou « aucun dans le catalogue ».
+   réutilisé ou « aucun dans le catalogue ». Une application qui déclare un building block doit
+   d'abord être inscrite au registre de l'usine (`applications.yaml`) avec ce building block :
+   propose cette PR Harness sur `nico8494/usine` avant la PR d'amorçage (le contrôle de la
+   spec Delivery la bloque sinon).
 2. Après son « oui » à une question dédiée, écris tout dans une seule **PR SPEC-Delivery** sur
    une branche `delivery/…`, en copiant `.usine/modeles/application/` (marques remplacées,
    liste dans son `README.md`) : spec Delivery, `CLAUDE.md`, `pyproject.toml`, `.gitignore`,
@@ -82,6 +85,27 @@ fabriqué par l'usine comme une application (version `v1`, qui suit `main`). Son
 son schéma généré, `docs/architecture.md`. Avant d'écrire une exigence technique, consulte-le
 (commande `spec`, étape 0) ; une application déclare les building blocks qu'elle utilise dans
 la section `building_blocks` de sa spec Delivery et les installe par son `pyproject.toml`.
+
+### Créer un building block
+
+Propose d'en créer un quand les trois conditions sont réunies : le besoin est technique (aucune
+règle ni aucun vocabulaire d'un domaine), il sert à une deuxième application ou il est
+générique par nature (connexion, stockage de fichiers…), et ce qui varie d'une application à
+l'autre peut se passer en paramètre. Nicolas décide. Ordre : PR SPEC-Métier sur
+`nico8494/building-blocks`, codée et publiée en `v1` ; puis, dans l'application, PR Harness
+d'inscription au registre de l'usine (`applications.yaml`), PR SPEC-Delivery qui le déclare,
+PR SPEC-Métier qui l'utilise.
+
+### Modifier un building block sans casser les autres applications (REQ-USINE-018)
+
+- Avant de proposer une PR SPEC sur `nico8494/building-blocks`, montre à Nicolas les
+  applications qui utilisent le building block (registre `applications.yaml` de l'usine).
+- Ajouter des règles ou des critères est compatible. Modifier ou retirer une ligne de la règle
+  ou des critères d'une exigence validée est une rupture : le contrôle la bloque, sauf label
+  `contrat:rupture` posé après le « oui » explicite de Nicolas à une question dédiée.
+- Après le merge, la nouvelle version n'est publiée en `v1` que si la CI de chaque application
+  utilisatrice reste verte avec elle. Une application en échec : rien n'est publié ; explique
+  à Nicolas laquelle et pourquoi.
 
 ## Règles de la console
 

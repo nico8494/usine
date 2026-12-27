@@ -1,0 +1,12 @@
+# Registre des applications fabriquées par l'usine (REQ-USINE-018).
+# - building_blocks : building blocks que l'application déclare dans sa spec Delivery ; une
+#   application ne peut en déclarer un que s'il figure ici (contrôle de sa spec Delivery), et le
+#   dépôt des building blocks retest ces applications avant de publier une nouvelle v1.
+# - Une application s'ajoute ici par une PR Harness, avant ou avec sa PR d'amorçage.
+applications:
+  - nom: Nexio Compta
+    depot: nico8494/nexio-compta
+    building_blocks: []
+  - nom: Cave à vin
+    depot: nico8494/cave-a-vin
+    building_blocks: [lecture_ia]

@@ -133,6 +133,10 @@ def main(argv: list[str]) -> int:
             pyproject.read_text(encoding="utf-8") if pyproject.is_file() else None,
             _catalogue(dossier),
         )
+        from registre import charger as registre
+        from registre import verifier_declaration
+
+        erreurs += verifier_declaration(profil.depot, profil.building_blocks, registre())
     for erreur in erreurs:
         print(erreur)
     if not erreurs:

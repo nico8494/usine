@@ -57,6 +57,8 @@ class Profil:
     # REQ-USINE-017 : building blocks de nico8494/building-blocks utilisés par l'application.
     building_blocks: tuple[str, ...] = ()
     version_building_blocks: str = ""
+    # REQ-USINE-018 : dépôt dont d'autres dépendent (building blocks) : ruptures contrôlées.
+    contrat_public: bool = False
     historique: list[str] = field(default_factory=list)
     proprietaire: str = ""
 
@@ -95,6 +97,7 @@ def lire(texte: str) -> Profil:
         historique=[str(h) for h in donnees.get("historique") or []],
         building_blocks=tuple(blocs.get("utilises") or ()),
         version_building_blocks=str(blocs.get("version") or ""),
+        contrat_public=bool(donnees.get("contrat_public", False)),
         # Valide les specs et approuve les PR sensibles ; par défaut, le titulaire du dépôt.
         proprietaire=str(donnees.get("proprietaire") or donnees["depot"].split("/")[0]),
     )

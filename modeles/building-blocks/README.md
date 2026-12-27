@@ -8,7 +8,9 @@ différences :
 | Visibilité | **public** (aucun secret) : les applications privées l'installent sans jeton |
 | Spec Delivery | pas de section `interface` (aucun écran) ; expert désactivé ; `code: src/building_blocks/` |
 | Paquet | `building_blocks`, un sous-paquet par building block (`building_blocks/lecture_ia/`), ses dépendances propres en extras (`[project.optional-dependencies] lecture-ia = [...]`) |
-| Version | en plus des six workflows d'appel, `version.yml` (ce dossier) : `v1` suit `main` à CI verte |
+| Version | en plus des six workflows d'appel, `version.yml` (ce dossier) : `v1` suit `main` à CI verte, après le retest de chaque application utilisatrice (REQ-USINE-018) |
+| Contrat | `contrat_public: true` dans la spec Delivery : toute rupture d'une exigence validée est bloquée sans le label `contrat:rupture` |
+| Secret en plus | `USINE_APPS_TOKEN` : jeton GitHub à grain fin, sur les dépôts des applications utilisatrices, droits « Actions : lecture et écriture » et « Contents : lecture » ; il lance leur CI avant publication |
 
 Chaque building block est un module de `specs/architecture.yaml` (`niveau: metier`), avec son
 `module.md` (responsabilité, contrat d'entrée et de sortie) et ses exigences. Le schéma généré

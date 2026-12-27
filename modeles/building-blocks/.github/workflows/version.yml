@@ -18,3 +18,4 @@ jobs:
     with:
       version: v1
       sha: ${{ github.event.workflow_run.head_sha }}
+    secrets: inherit

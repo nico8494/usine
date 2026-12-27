@@ -134,7 +134,7 @@ def test_v1_suit_main_apres_chaque_merge_a_ci_verte():
 
 @pytest.mark.req("REQ-USINE-017")
 def test_v1_des_building_blocks_suit_main_a_ci_verte():
-    (job,) = _charger(RACINE / ".github/workflows/version.yml")["jobs"].values()
+    job = _charger(RACINE / ".github/workflows/version.yml")["jobs"]["version"]
     texte = " ".join(str(e.get("run", "")) for e in job["steps"])
     assert 'git tag -f "$ETIQUETTE" "$SHA"' in texte
     modele = _charger(RACINE / "modeles/building-blocks/.github/workflows/version.yml")
@@ -149,3 +149,25 @@ def test_v1_des_building_blocks_suit_main_a_ci_verte():
     assert set(appel["with"]) <= set(
         _charger(RACINE / ".github/workflows/version.yml")["on"]["workflow_call"]["inputs"]
     )
+
+
+@pytest.mark.req("REQ-USINE-018")
+def test_retest_avant_publication_et_controles_du_contrat():
+    version = _charger(RACINE / ".github/workflows/version.yml")
+    assert version["jobs"]["version"]["needs"] == "retest"
+    texte = " ".join(str(e.get("run", "")) for e in version["jobs"]["retest"]["steps"])
+    assert "retester.py" in texte
+    assert "USINE_APPS_TOKEN" in version["on"]["workflow_call"]["secrets"]
+    controles = _charger(RACINE / ".github/workflows/controles.yml")
+    assert "building_blocks_ref" in controles["on"]["workflow_call"]["inputs"]
+    for job in ("lint", "tests"):
+        noms = [e.get("name") for e in controles["jobs"][job]["steps"]]
+        assert "Building blocks candidats" in noms
+    for job in ("traceability", "specs", "secrets"):
+        assert controles["jobs"][job]["if"] == "github.event_name != 'workflow_dispatch'"
+    fondation = " ".join(str(e.get("run", "")) for e in controles["jobs"]["fondation"]["steps"])
+    assert "check_contrat.py" in fondation
+    modele = _charger(MODELES / "controles.yml")
+    assert "building_blocks_ref" in modele["on"]["workflow_dispatch"]["inputs"]
+    (appel,) = modele["jobs"].values()
+    assert "building_blocks_ref" in appel["with"]
