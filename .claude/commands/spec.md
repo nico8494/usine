@@ -36,7 +36,11 @@ dit déjà ce que Nicolas attend ; sinon, c'est une modification (section suivan
    puis écris l'exigence métier en ne décrivant que la partie propre à l'application et en
    citant le building block. S'il le couvre en partie, propose de l'enrichir dans
    `nico8494/building-blocks` plutôt que de recoder ici. Si rien n'existe et que le besoin
-   servira à d'autres applications, propose d'en faire un building block.
+   servira à d'autres applications, propose d'en faire un building block (critères et ordre :
+   `.usine/CONSOLE.md`, « Créer un building block »). Dans le dépôt des building blocks,
+   montre d'abord les applications qui utilisent le building block modifié (registre
+   `applications.yaml` de l'usine) et dis si la modification est compatible ou une rupture
+   (REQ-USINE-018).
 1. Détermine le niveau (REQ-USINE-009) et prends le gabarit correspondant :
    - **métier** (back) : `.usine/gabarits/exigences.md` ;
    - **interface** (écran) : `.usine/gabarits/exigence_interface.md` — ligne « Données » citant
