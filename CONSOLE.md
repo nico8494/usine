@@ -55,6 +55,15 @@ Suis `.usine/modeles/application/README.md` :
 | « Qu'est-ce qui attend ma validation ? » | Commande `a-valider` : PR et questions classées |
 | « Où en est l'usine ? » | Derniers runs des workflows de l'usine, PR ouvertes, échecs expliqués en clair |
 
+## Building blocks
+
+Les composants techniques réutilisables entre applications (lecture de document par IA,
+connexion, stockage de fichiers…) vivent dans `nico8494/building-blocks`, dépôt public
+fabriqué par l'usine comme une application (version `v1`, qui suit `main`). Son catalogue est
+son schéma généré, `docs/architecture.md`. Avant d'écrire une exigence technique, consulte-le
+(commande `spec`, étape 0) ; une application déclare les building blocks qu'elle utilise dans
+la section `building_blocks` de sa spec Delivery et les installe par son `pyproject.toml`.
+
 ## Règles de la console
 
 - Parle en français, en clair, sans jargon Git. Présente les specs par module et par règle.

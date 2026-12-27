@@ -121,3 +121,27 @@ def test_ancien_nom_lu_tant_que_l_application_ne_l_a_pas_renomme(tmp_path, monke
     monkeypatch.setenv("USINE_APP", str(tmp_path))
     assert charger().application == "Exemple"
     assert "sensible:delivery" in required_labels(["specs/profil-usine.yaml"])
+
+
+@pytest.mark.req("REQ-USINE-017")
+def test_building_blocks_declares_dans_la_spec_delivery():
+    declare = lire(
+        yaml.safe_dump(_avec(building_blocks={"version": "v1", "utilises": ["lecture_ia"]}))
+    )
+    assert declare.building_blocks == ("lecture_ia",)
+    assert declare.version_building_blocks == "v1"
+    assert lire(yaml.safe_dump(BASE)).building_blocks == ()
+    assert verifier(_avec(building_blocks={"utilises": ["lecture_ia"]})) == [
+        "delivery : building_blocks sans version (attendu v1, v2…)"
+    ]
+    assert verifier(_avec(building_blocks={"version": "v1", "utilises": ["Lecture-IA"]})) == [
+        "delivery : building_blocks.utilises vide ou nom invalide"
+    ]
+
+
+@pytest.mark.req("REQ-USINE-017")
+def test_depot_sans_ecran_sans_section_interface():
+    sans_ecran = _avec()
+    del sans_ecran["interface"]
+    profil = lire(yaml.safe_dump(sans_ecran))
+    assert profil.prefixe_interface == "" and profil.chemins_interface == ()

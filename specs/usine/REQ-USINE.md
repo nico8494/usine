@@ -389,7 +389,7 @@ modification. Une différence d'espaces en fin de ligne n'est pas une modificati
 
 | Élément | Règle |
 |---|---|
-| Fichier | `specs/delivery.yaml` du dépôt de l'application ; à défaut, ancien nom `specs/profil-usine.yaml`, lu et sensible de la même façon tant que l'application ne l'a pas renommé ; racine de l'application : variable `USINE_APP`, sinon le dossier courant |
+| Fichier | `specs/delivery.yaml` du dépôt de l'application (section `interface` facultative depuis REQ-USINE-017) ; à défaut, ancien nom `specs/profil-usine.yaml`, lu et sensible de la même façon tant que l'application ne l'a pas renommé ; racine de l'application : variable `USINE_APP`, sinon le dossier courant |
 | Champs obligatoires | `application`, `depot`, `code`, `interface` (`prefixe` au format `REQ-XXX`, `chemins`), `zones_sensibles` (au moins une, chacune avec au moins un chemin ; `normes` facultatif), `historique` (lignes `AAAA-MM-JJ : …`) |
 | Champs facultatifs | `expert` (`actif`, `role`, `contexte`, `sources` ; actif ⇒ rôle et sources), `proprietaire` (par défaut le titulaire du dépôt) |
 | Garde-fous | zones `harness` et `delivery` réservées à l'usine ; aucun chemin à la fois sensible et d'interface |
@@ -484,3 +484,33 @@ modification. Une différence d'espaces en fin de ligne n'est pas une modificati
   suivante qui mêle métier et interface, ou pose un `__init__.py` sans plan, est refusée.
 - Le workflow de l'expert ne se déclenche que sur `PR SPEC-Fondation` et `PR SPEC-Métier` ;
   celui de l'usine ignore un commit « PR SPEC-Delivery … ».
+
+## REQ-USINE-017 — Building blocks réutilisables entre applications
+
+- **Statut** : validée
+- **Contexte** : décision de Nicolas du 27/12/2026 : un module technique déjà fabriqué (la
+  lecture de pièces par IA de Nexio Compta, utile à la cave à vin pour les étiquettes) ne doit
+  pas être recodé par l'usine pour chaque application ; un seul dépôt réunit les building
+  blocks réutilisables.
+
+### Règle
+
+| Élément | Règle |
+|---|---|
+| Dépôt | `nico8494/building-blocks`, public, fabriqué par l'usine comme une application ; un module par building block ; paquet `building_blocks`, un sous-paquet par building block, dépendances propres en extras |
+| Catalogue | `docs/architecture.md` généré du dépôt des building blocks |
+| Version | `v1` commune, déplacée sur `main` à chaque merge à CI verte par le workflow réutilisable `version.yml` (modèle `modeles/building-blocks/`) ; changement incompatible : `v2` |
+| Déclaration | section facultative `building_blocks: {version: vN, utilises: [noms]}` de la spec Delivery de l'application ; noms en minuscules (`[a-z][a-z0-9_]*`) ; dépendance correspondante dans `pyproject.toml` |
+| Spec Delivery sans écran | la section `interface` est facultative ; absente : aucune exigence ni aucun chemin d'interface (tout passe sur Opus) |
+| Console | avant d'écrire une exigence technique, consulte le catalogue ; propose de déclarer, d'enrichir ou de créer un building block plutôt que de recoder |
+| Implémenteur | appelle un building block déclaré ; ne réimplémente ni ne recopie jamais ce qu'il fait ; un manque est une ambiguïté (question en commentaire, arrêt) |
+| Relecteur | non conforme si du code réimplémente ou recopie un building block déclaré |
+
+### Critères d'acceptation
+
+- `building_blocks: {version: v1, utilises: [lecture_ia]}` : lu (`lecture_ia`, `v1`) ; sans
+  version : « building_blocks sans version (attendu v1, v2…) » ; nom `Lecture-IA` : « building_blocks.utilises vide ou nom invalide ».
+- Spec Delivery sans section `interface` : lue, préfixe et chemins d'interface vides.
+- Le modèle `version.yml` des building blocks se déclenche à la fin du workflow `CI` sur
+  `main`, seulement si elle a réussi, et appelle `nico8494/usine/.github/workflows/version.yml@v1`,
+  qui déplace l'étiquette sur le commit testé.

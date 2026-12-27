@@ -26,6 +26,8 @@ Lis `CLAUDE.md`. PR à relire : $ARGUMENTS.
      la PR 137 de Nexio Compta, 20/12/2026) ;
    - les fichiers modifiés correspondent au plan, et le plan à l'impact ;
    - les labels `sensible:*` correspondent aux zones touchées ;
+   - aucun code ne réimplémente ni ne recopie ce que fait un building block déclaré dans
+     `specs/delivery.yaml` (REQ-USINE-017) : appeler le building block, sinon non conforme ;
    - pas de secret, pas de donnée personnelle de tiers, pas de code mort.
 4. Publie un commentaire de relecture sur la PR (`gh pr comment`) : verdict et motifs, en
    français, concis.

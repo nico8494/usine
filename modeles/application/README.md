@@ -60,3 +60,9 @@ https://github.com/nico8494/usine .usine), puis lis et suis .usine/CONSOLE.md, q
 Ne touche à aucune autre application depuis ce projet.
 ```
 
+## Building blocks
+
+Pour utiliser un building block de `nico8494/building-blocks` : section `building_blocks` de
+`specs/delivery.yaml` et ligne de dépendance dans `pyproject.toml` (exemples en commentaire
+dans les deux modèles), dans une PR SPEC-Delivery. Le dépôt des building blocks lui-même suit
+`modeles/building-blocks/README.md`.

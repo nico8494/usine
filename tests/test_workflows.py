@@ -19,6 +19,11 @@ def _charger(chemin: Path) -> dict:
     return donnees
 
 
+# Workflows appelés par chaque application ; version.yml ne sert qu'aux dépôts dont d'autres
+# dépendent (building blocks, REQ-USINE-017).
+APPLICATION = [c for c in REUTILISABLES if c.name != "version.yml"]
+
+
 @pytest.mark.req("REQ-USINE-015")
 def test_chaque_workflow_de_l_usine_est_reutilisable_et_versionne():
     assert {p.name for p in REUTILISABLES} == {
@@ -28,6 +33,7 @@ def test_chaque_workflow_de_l_usine_est_reutilisable_et_versionne():
         "usine-implemente.yml",
         "usine-relit.yml",
         "usine-suite.yml",
+        "version.yml",
     }
     for chemin in REUTILISABLES:
         appel = _charger(chemin)["on"]["workflow_call"]
@@ -39,7 +45,7 @@ def test_chaque_workflow_de_l_usine_est_reutilisable_et_versionne():
 
 @pytest.mark.req("REQ-USINE-015")
 def test_chaque_modele_appelle_l_usine_dans_une_version_fixee():
-    for chemin in REUTILISABLES:
+    for chemin in APPLICATION:
         modele = _charger(MODELES / chemin.name)
         (job,) = modele["jobs"].values()
         assert job["uses"] == f"nico8494/usine/.github/workflows/{chemin.name}@v1"
@@ -64,7 +70,7 @@ def test_profil_d_usine_jamais_relu_par_l_expert():
 
 @pytest.mark.req("REQ-USINE-015")
 def test_chaque_modele_ne_passe_que_des_entrees_declarees_par_l_usine():
-    for chemin in REUTILISABLES:
+    for chemin in APPLICATION:
         declarees = set(_charger(chemin)["on"]["workflow_call"]["inputs"])
         (job,) = _charger(MODELES / chemin.name)["jobs"].values()
         assert set(job.get("with") or {}) <= declarees, chemin.name
@@ -124,3 +130,22 @@ def test_v1_suit_main_apres_chaque_merge_a_ci_verte():
     texte = " ".join(str(e.get("run", "")) for e in version["steps"])
     assert 'git tag -f v1 "$GITHUB_SHA"' in texte
     assert "git push -f origin refs/tags/v1" in texte
+
+
+@pytest.mark.req("REQ-USINE-017")
+def test_v1_des_building_blocks_suit_main_a_ci_verte():
+    (job,) = _charger(RACINE / ".github/workflows/version.yml")["jobs"].values()
+    texte = " ".join(str(e.get("run", "")) for e in job["steps"])
+    assert 'git tag -f "$ETIQUETTE" "$SHA"' in texte
+    modele = _charger(RACINE / "modeles/building-blocks/.github/workflows/version.yml")
+    assert modele["on"]["workflow_run"] == {
+        "workflows": ["CI"],
+        "types": ["completed"],
+        "branches": ["main"],
+    }
+    (appel,) = modele["jobs"].values()
+    assert appel["uses"] == "nico8494/usine/.github/workflows/version.yml@v1"
+    assert "conclusion == 'success'" in appel["if"]
+    assert set(appel["with"]) <= set(
+        _charger(RACINE / ".github/workflows/version.yml")["on"]["workflow_call"]["inputs"]
+    )

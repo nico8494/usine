@@ -18,5 +18,10 @@ expert:
   role: ""
   contexte: ""
   sources: []
+# Building blocks de nico8494/building-blocks utilisés (REQ-USINE-017), à déclarer aussi
+# dans pyproject.toml. Exemple :
+# building_blocks:
+#   version: v1
+#   utilises: [lecture_ia]
 historique:
   - "AAAA-MM-JJ : création (source : décision de Nicolas du JJ/MM/AAAA)"

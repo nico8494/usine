@@ -1,0 +1,41 @@
+name: Usine — version
+
+# REQ-USINE-017 : pour un dépôt dont d'autres dépendent (nico8494/building-blocks), l'étiquette
+# de version majeure suit main après chaque merge à CI verte, comme celle de l'usine.
+on:
+  workflow_call:
+    inputs:
+      version:
+        description: "Version de l'usine appelée (convention commune des workflows)"
+        type: string
+        default: v1
+      sha:
+        description: "Commit de main dont la CI est verte"
+        type: string
+        required: true
+      etiquette:
+        description: "Étiquette de version majeure déplacée"
+        type: string
+        default: v1
+
+permissions:
+  contents: write
+
+jobs:
+  version:
+    runs-on: ubuntu-24.04
+    concurrency:
+      group: version-${{ inputs.etiquette }}
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.sha }}
+      - name: Étiquette sur le commit mergé
+        env:
+          SHA: ${{ inputs.sha }}
+          ETIQUETTE: ${{ inputs.etiquette }}
+        run: |
+          git tag -f "$ETIQUETTE" "$SHA"
+          git push -f origin "refs/tags/$ETIQUETTE"
+          echo "Étiquette $ETIQUETTE → $SHA" >> "$GITHUB_STEP_SUMMARY"
