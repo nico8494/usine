@@ -34,11 +34,19 @@ Une application avec PostgreSQL passe `postgres: true` (et, si besoin, `variable
 
 1. **Secret** : `CLAUDE_CODE_OAUTH_TOKEN` (abonnement Claude de Nicolas). L'usine est un dépôt
    public : chaque application la lit avec son propre jeton, sans secret ni réglage d'accès.
-2. **Protection de `main`** : contrôles obligatoires nommés `usine / <job>` (par exemple
-   `usine / approbation-nicolas`, `usine / revue-agent`, `usine / tests`, `usine / titre`) ; activer la **file de
-   fusion** (merge queue) à la place de « branche à jour avant fusion » : chaque merge ne remet
-   plus les autres PR en retard.
-3. **CODEOWNERS** : le propriétaire sur `specs/delivery.yaml`, `specs/referentiel/`,
+2. **Merge des PR** (Settings → General → Pull Requests) : cocher **Allow squash merging** et
+   **Allow auto-merge**. Sans ce dernier, l'implémenteur ne peut pas programmer le merge de sa
+   PR Code (`gh pr merge --auto --squash` refusé) et s'arrête : leçon de la PR 3 de
+   `nico8494/building-blocks`, 27/12/2026.
+3. **Protection de `main`** (ruleset) : suppression et push forcé interdits, PR obligatoire,
+   contrôles obligatoires nommés `usine / <job>` : `usine / lint`, `usine / tests`,
+   `usine / traceability`, `usine / specs`, `usine / fondation`, `usine / titre`,
+   `usine / secrets`, `usine / sensitive-paths`, `usine / perimetre`, `usine / revue-agent`,
+   `usine / approbation-nicolas` (plus les contrôles propres à l'application) ; GitHub ne les
+   propose qu'après leur premier passage, sur la PR d'amorçage. Contournement : « Repository
+   admin ». Facultatif : la **file de fusion** (merge queue) à la place de « branche à jour
+   avant fusion », pour que chaque merge ne remette plus les autres PR en retard.
+4. **CODEOWNERS** : le propriétaire sur `specs/delivery.yaml`, `specs/referentiel/`,
    `.github/` et les chemins des zones sensibles de la spec Delivery.
 
 ## Changer de version d'usine

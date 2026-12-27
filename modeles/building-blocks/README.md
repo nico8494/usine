@@ -23,4 +23,6 @@ Règles de conception d'un building block :
 - un changement incompatible ne se merge pas dans `main` : il prépare une `v2`.
 
 Amorçage : comme une application (`.usine/modeles/application/README.md`), avec ce dossier en
-plus, puis réglages GitHub identiques (secret `CLAUDE_CODE_OAUTH_TOKEN`, ruleset de `main`).
+plus, puis réglages GitHub identiques (secret `CLAUDE_CODE_OAUTH_TOKEN`, Allow squash merging
+et Allow auto-merge, ruleset de `main`), et le réglage d'approbation des contributeurs externes
+(Settings → Actions → General), puisque le dépôt est public.
