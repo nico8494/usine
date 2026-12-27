@@ -13,6 +13,7 @@ __pycache__/
 # Usine commune (nico8494/usine) : extraite dans .usine/ à chaque run et dans la console,
 # avec ses commandes, sa garde et ses réglages d'agents. Jamais versée dans ce dépôt.
 .usine/
+.building-blocks/
 .claude/commands/
 .claude/hooks/
 .claude/settings.json

@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import os
 import re
+import sys
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -165,3 +166,20 @@ def amorcage(sha: str, racine: Path | None = None) -> bool:
         if trouve.returncode == 0:
             return False
     return True
+
+
+DEPOT_BUILDING_BLOCKS = "nico8494/building-blocks"
+
+
+def version_building_blocks(racine: Path | None = None) -> str:
+    """REQ-USINE-017 : version des building blocks déclarée par l'application, ou chaîne vide."""
+    try:
+        return charger(racine).version_building_blocks if charger(racine).building_blocks else ""
+    except (FileNotFoundError, ValueError, KeyError):
+        return ""
+
+
+if __name__ == "__main__":
+    # Usage : delivery.py version-building-blocks (pour la CI, qui extrait le catalogue).
+    if sys.argv[1:] == ["version-building-blocks"]:
+        print(version_building_blocks())

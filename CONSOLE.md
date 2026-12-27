@@ -22,8 +22,14 @@ et présente ce qui attend sa décision. L'usine (GitHub Actions) code, teste, r
    mkdir -p .claude && cp -r .usine/.claude/commands .usine/.claude/hooks .claude/ \
      && cp .usine/.claude/settings.json .claude/settings.json
    ```
-3. Lis le `CLAUDE.md` de l'application (il importe `.usine/CLAUDE.md`).
-4. Les scripts de l'usine se lancent depuis `.usine/scripts/`, à la racine du clone.
+3. Extrais aussi le catalogue des building blocks (REQ-USINE-017), à côté, jamais versé :
+   ```
+   git clone -q --depth 1 --branch v1 https://github.com/nico8494/building-blocks .building-blocks
+   ```
+   Le catalogue est `.building-blocks/docs/architecture.md` ; le contrat de chaque building
+   block est dans `.building-blocks/specs/<nom>/`.
+4. Lis le `CLAUDE.md` de l'application (il importe `.usine/CLAUDE.md`).
+5. Les scripts de l'usine se lancent depuis `.usine/scripts/`, à la racine du clone.
 
 ## Premier branchement (dépôt vide ou sans `CLAUDE.md`)
 
@@ -31,7 +37,12 @@ Suis `.usine/modeles/application/README.md` :
 1. Propose à Nicolas, en clair, la spec Delivery (`specs/delivery.yaml` : nom, chemins du code,
    préfixe et chemins des écrans, zones sensibles, expert métier et ses sources officielles,
    pile) et le découpage en modules (`specs/architecture.yaml`). Pose une question par choix
-   structurant ; n'invente rien.
+   structurant ; n'invente rien. **Avant de proposer les modules, confronte chacun au
+   catalogue des building blocks** : ce qu'un building block fait déjà (lecture de document
+   par IA, connexion…) n'est pas un module de l'application ; propose de le déclarer dans la
+   section `building_blocks` de la spec Delivery, avec sa dépendance dans `pyproject.toml`,
+   dès la PR d'amorçage. Montre à Nicolas, pour chaque module prévu, le building block
+   réutilisé ou « aucun dans le catalogue ».
 2. Après son « oui » à une question dédiée, écris tout dans une seule **PR SPEC-Delivery** sur
    une branche `delivery/…`, en copiant `.usine/modeles/application/` (marques remplacées,
    liste dans son `README.md`) : spec Delivery, `CLAUDE.md`, `pyproject.toml`, `.gitignore`,
