@@ -183,7 +183,15 @@ jobs:
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
           LABELS: ${{ join(github.event.pull_request.labels.*.name, ',') }}
         run: python .usine/scripts/check_fondation.py "$BASE_SHA" "$LABELS"
-      - name: Spec Delivery (REQ-USINE-014)
+      # REQ-USINE-017 : catalogue des building blocks déclarés, à la version déclarée.
+      - name: Catalogue des building blocks (REQ-USINE-017)
+        run: |
+          V=$(python .usine/scripts/delivery.py version-building-blocks)
+          if [ -n "$V" ]; then
+            git clone -q --depth 1 --branch "$V" \
+              https://github.com/nico8494/building-blocks .building-blocks
+          fi
+      - name: Spec Delivery et building blocks (REQ-USINE-014, REQ-USINE-017)
         env:
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
           LABELS: ${{ join(github.event.pull_request.labels.*.name, ',') }}

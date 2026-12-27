@@ -502,7 +502,8 @@ modification. Une différence d'espaces en fin de ligne n'est pas une modificati
 | Version | `v1` commune, déplacée sur `main` à chaque merge à CI verte par le workflow réutilisable `version.yml` (modèle `modeles/building-blocks/`) ; changement incompatible : `v2` |
 | Déclaration | section facultative `building_blocks: {version: vN, utilises: [noms]}` de la spec Delivery de l'application ; noms en minuscules (`[a-z][a-z0-9_]*`) ; dépendance correspondante dans `pyproject.toml` |
 | Spec Delivery sans écran | la section `interface` est facultative ; absente : aucune exigence ni aucun chemin d'interface (tout passe sur Opus) |
-| Console | avant d'écrire une exigence technique, consulte le catalogue ; propose de déclarer, d'enrichir ou de créer un building block plutôt que de recoder |
+| Console (révision du 27/12/2026, décision de Nicolas : chaque nouveau projet vérifie les building blocks avant de refaire l'existant) | extrait le catalogue au démarrage de chaque session ; au premier branchement, confronte chaque module prévu au catalogue et déclare dès l'amorçage les building blocks réutilisés ; pour toute PR SPEC-Métier ou SPEC-Fondation, compare la spec au catalogue et ouvre sa description par « Building blocks consultés : … » ; propose de déclarer, d'enrichir ou de créer un building block plutôt que de recoder |
+| Contrôle `fondation` (spec Delivery) | chaque building block déclaré existe dans le catalogue (`specs/architecture.yaml` de `nico8494/building-blocks` à la version déclarée, extrait par la CI) et `pyproject.toml` déclare, dans `[project] dependencies` (commentaires exclus), `building-blocks @ git+https://github.com/nico8494/building-blocks@<version>` ; sinon bloqué |
 | Implémenteur | appelle un building block déclaré ; ne réimplémente ni ne recopie jamais ce qu'il fait ; un manque est une ambiguïté (question en commentaire, arrêt) |
 | Relecteur | non conforme si du code réimplémente ou recopie un building block déclaré |
 
@@ -511,6 +512,12 @@ modification. Une différence d'espaces en fin de ligne n'est pas une modificati
 - `building_blocks: {version: v1, utilises: [lecture_ia]}` : lu (`lecture_ia`, `v1`) ; sans
   version : « building_blocks sans version (attendu v1, v2…) » ; nom `Lecture-IA` : « building_blocks.utilises vide ou nom invalide ».
 - Spec Delivery sans section `interface` : lue, préfixe et chemins d'interface vides.
+- `lecture_ia` déclaré, présent au catalogue, dépendance déclarée : accepté ; `acces` absent du
+  catalogue : « building blocks : « acces » absent du catalogue nico8494/building-blocks en
+  v1 » ; dépendance seulement en commentaire : « … absente de pyproject.toml » ; catalogue
+  introuvable : « building blocks : catalogue de nico8494/building-blocks introuvable en v2 ».
+- Amorçage d'une application qui déclare `lecture_ia` : refusé tant que `pyproject.toml` ne
+  déclare pas la dépendance, accepté ensuite.
 - Le modèle `version.yml` des building blocks se déclenche à la fin du workflow `CI` sur
   `main`, seulement si elle a réussi, et appelle `nico8494/usine/.github/workflows/version.yml@v1`,
   qui déplace l'étiquette sur le commit testé.

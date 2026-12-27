@@ -27,11 +27,11 @@ dit déjà ce que Nicolas attend ; sinon, c'est une modification (section suivan
 
 ## Modifier
 
-0. **Réutilise avant d'écrire (REQ-USINE-017)** : si le besoin est technique et non propre à
-   l'application (lecture de document par IA, connexion, stockage de fichiers…), consulte le
-   catalogue des building blocks, `docs/architecture.md` de `nico8494/building-blocks`
-   (`git clone -q --depth 1 --branch v1 https://github.com/nico8494/building-blocks
-   .building-blocks`). Si un building block couvre le besoin, propose à Nicolas de le
+0. **Réutilise avant d'écrire (REQ-USINE-017)**, pour toute PR SPEC-Métier ou SPEC-Fondation,
+   sans exception : consulte le catalogue des building blocks,
+   `.building-blocks/docs/architecture.md` (extrait au démarrage, sinon
+   `git clone -q --depth 1 --branch v1 https://github.com/nico8494/building-blocks
+   .building-blocks`), et compare-le à chaque règle de la spec. Si un building block couvre le besoin, propose à Nicolas de le
    déclarer (PR SPEC-Delivery : section `building_blocks` et dépendance de `pyproject.toml`),
    puis écris l'exigence métier en ne décrivant que la partie propre à l'application et en
    citant le building block. S'il le couvre en partie, propose de l'enrichir dans
@@ -91,7 +91,9 @@ dit déjà ce que Nicolas attend ; sinon, c'est une modification (section suivan
    touchée, `python .usine/scripts/check_fondation.py origin/main fondation:revision` ; commit, push,
    PR « PR SPEC-<Niveau> : <sujet> » (niveau Fondation, Métier ou Interface, REQ-USINE-016 ; un
    seul niveau par PR), avec le label `fondation:revision` seulement après le « oui » de
-   l'étape 1. Attends la CI et, pour une spec métier ou fondation, l'avis de l'expert métier
+   l'étape 1. La description d'une PR SPEC-Métier ou SPEC-Fondation commence par la ligne
+   « Building blocks consultés : <noms réutilisés, ou « aucun ne couvre ce besoin »> »
+   (étape 0), montrée aussi à Nicolas avant la validation. Attends la CI et, pour une spec métier ou fondation, l'avis de l'expert métier
    (workflow « Expert métier », REQ-USINE-012).
 4 bis. Présente à Nicolas, avant la question de fusion, chaque constat « contraire à la norme »
    et « cas non couvert » de l'expert (exigence, constat, source) et, en une ligne, le nombre de

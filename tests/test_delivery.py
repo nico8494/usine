@@ -145,3 +145,32 @@ def test_depot_sans_ecran_sans_section_interface():
     del sans_ecran["interface"]
     profil = lire(yaml.safe_dump(sans_ecran))
     assert profil.prefixe_interface == "" and profil.chemins_interface == ()
+
+
+@pytest.mark.req("REQ-USINE-017")
+def test_building_blocks_declares_au_catalogue_et_installes():
+    from check_delivery import verifier_building_blocks
+
+    pyproject = (
+        "[project]\n"
+        'dependencies = ["building-blocks @ git+https://github.com/nico8494/building-blocks@v1"]'
+    )
+    catalogue = {"lecture_ia": {"nom": "Lecture de documents par IA"}}
+    assert verifier_building_blocks(("lecture_ia",), "v1", pyproject, catalogue) == []
+    assert verifier_building_blocks((), "", None, None) == []
+    assert verifier_building_blocks(("acces",), "v1", pyproject, catalogue) == [
+        "building blocks : « acces » absent du catalogue nico8494/building-blocks en v1"
+    ]
+    commentaire = (
+        '[project]\n# "building-blocks @ git+https://github.com/nico8494/building-blocks@v1"\n'
+        "dependencies = []"
+    )
+    assert verifier_building_blocks(("lecture_ia",), "v1", commentaire, catalogue) == [
+        "building blocks : dépendance « building-blocks @ "
+        "git+https://github.com/nico8494/building-blocks@v1 » absente de pyproject.toml"
+    ]
+    assert verifier_building_blocks(("lecture_ia",), "v2", pyproject, None) == [
+        "building blocks : catalogue de nico8494/building-blocks introuvable en v2",
+        "building blocks : dépendance « building-blocks @ "
+        "git+https://github.com/nico8494/building-blocks@v2 » absente de pyproject.toml",
+    ]

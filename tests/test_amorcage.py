@@ -165,3 +165,41 @@ def test_apres_l_amorcage_les_regles_ordinaires_reprennent(application):
     assert titre.returncode == 1 and "Un seul niveau" in titre.stdout
     perimetre = _script(application, "check_perimeter.py", str(modifies), base)
     assert perimetre.returncode == 1 and "sans plan" in perimetre.stdout
+
+
+@pytest.mark.req("REQ-USINE-017")
+def test_amorcage_qui_declare_un_building_block(application, tmp_path):
+    """La PR d'amorçage déclare `lecture_ia` : contrôlé contre le catalogue et pyproject.toml."""
+    delivery = application / "specs" / "delivery.yaml"
+    texte = delivery.read_text(encoding="utf-8").replace(
+        "historique:", "building_blocks:\n  version: v1\n  utilises: [lecture_ia]\nhistorique:"
+    )
+    delivery.write_text(texte, encoding="utf-8")
+    catalogue = tmp_path / "catalogue"
+    (catalogue / "specs").mkdir(parents=True)
+    (catalogue / "specs" / "architecture.yaml").write_text(
+        "modules:\n  lecture_ia:\n    nom: Lecture\n", encoding="utf-8"
+    )
+
+    def controle():
+        return subprocess.run(
+            [sys.executable, ".usine/scripts/check_delivery.py", "main", ""],
+            cwd=application,
+            env={**os.environ, "USINE_APP": str(application), "USINE_CATALOGUE": str(catalogue)},
+            capture_output=True,
+            text=True,
+        )
+
+    sans_dependance = controle()
+    assert sans_dependance.returncode == 1 and "absente de pyproject.toml" in sans_dependance.stdout
+    pyproject = application / "pyproject.toml"
+    pyproject.write_text(
+        pyproject.read_text(encoding="utf-8").replace(
+            "dependencies = []",
+            'dependencies = ["building-blocks @ git+https://github.com/nico8494/building-blocks@v1"]',
+        ),
+        encoding="utf-8",
+    )
+    assert controle().returncode == 0, controle().stdout
+    version = _script(application, "delivery.py", "version-building-blocks")
+    assert version.stdout.strip() == "v1"
