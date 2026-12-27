@@ -43,8 +43,16 @@ Suis `.usine/modeles/application/README.md` :
    ensuite, en PR SPEC-Métier et PR SPEC-Interface, aux gabarits de `.usine/gabarits/`.
    Si le dépôt est vide (aucune branche `main`), demande d'abord à Nicolas de créer un
    `README.md` depuis GitHub : la garde interdit de pousser sur `main`.
-3. Donne à Nicolas les réglages GitHub à faire lui-même (secret `CLAUDE_CODE_OAUTH_TOKEN`,
-   ruleset de `main` avec les contrôles `usine / …`), bouton par bouton.
+3. Donne à Nicolas les réglages GitHub à faire lui-même, bouton par bouton, dans l'ordre de
+   `.usine/modeles/application/README.md` : secret `CLAUDE_CODE_OAUTH_TOKEN`, **Allow squash
+   merging** et **Allow auto-merge**, ruleset de `main` avec les contrôles `usine / …` (après
+   le premier passage des contrôles sur la PR d'amorçage).
+4. Avant de proposer le merge de la première PR SPEC qui lance l'usine, vérifie toi-même ce
+   que tu peux lire :
+   `gh api repos/<dépôt> --jq '.allow_auto_merge, .allow_squash_merge'` (les deux à `true`) et
+   `gh api repos/<dépôt>/rulesets` (un ruleset actif sur `main`). Ce qui manque, signale-le à
+   Nicolas avant le merge, pas après. Le secret ne se vérifie pas d'ici : demande-lui
+   confirmation.
 
 ## Demandes courantes
 
