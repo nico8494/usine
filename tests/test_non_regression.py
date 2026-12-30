@@ -31,7 +31,7 @@ def test_registre_de_l_usine():
     applications = charger()
     depots = {a.depot: a.building_blocks for a in applications}
     assert depots["nico8494/nexio-compta"] == ()
-    assert depots["nico8494/cave-a-vin"] == ("lecture_ia",)
+    assert depots["nico8494/cave-a-vin"] == ("lecture_ia", "redressement_photo")
     assert [a.depot for a in consommateurs(applications)] == ["nico8494/cave-a-vin"]
 
 
