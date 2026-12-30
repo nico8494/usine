@@ -9,4 +9,4 @@ applications:
     building_blocks: []
   - nom: Cave à vin
     depot: nico8494/cave-a-vin
-    building_blocks: [lecture_ia]
+    building_blocks: [lecture_ia, redressement_photo]
