@@ -8,6 +8,8 @@ expert métier) et les contrôles qui transforment des specs validées en code, 
 - **Propre à chaque application**, dans son dépôt : ses specs aux quatre niveaux (Fondation,
   Métier, Interface, Delivery ; Delivery = `specs/delivery.yaml` et la configuration de sa
   chaîne de livraison) et son code.
+- **Livraison** : sur serveur (par défaut) ou en page Claude privée, sans serveur (`livraison` de
+  la spec Delivery, REQ-USINE-019) ; la console publie la page, jamais l'usine.
 - **Console** : `CONSOLE.md`, mode d'emploi commun de la session Claude de chaque application.
 - **Types de PR** : PR Harness ici ; PR SPEC-<Niveau> et PR Code dans les applications (voir
   `CLAUDE.md`).

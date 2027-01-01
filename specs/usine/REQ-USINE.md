@@ -391,7 +391,7 @@ modification. Une différence d'espaces en fin de ligne n'est pas une modificati
 |---|---|
 | Fichier | `specs/delivery.yaml` du dépôt de l'application (section `interface` facultative depuis REQ-USINE-017) ; à défaut, ancien nom `specs/profil-usine.yaml`, lu et sensible de la même façon tant que l'application ne l'a pas renommé ; racine de l'application : variable `USINE_APP`, sinon le dossier courant |
 | Champs obligatoires | `application`, `depot`, `code`, `interface` (`prefixe` au format `REQ-XXX`, `chemins`), `zones_sensibles` (au moins une, chacune avec au moins un chemin ; `normes` facultatif), `historique` (lignes `AAAA-MM-JJ : …`) |
-| Champs facultatifs | `expert` (`actif`, `role`, `contexte`, `sources` ; actif ⇒ rôle et sources), `proprietaire` (par défaut le titulaire du dépôt) |
+| Champs facultatifs | `expert` (`actif`, `role`, `contexte`, `sources` ; actif ⇒ rôle et sources), `proprietaire` (par défaut le titulaire du dépôt), `livraison` (REQ-USINE-019 ; absente = serveur) |
 | Garde-fous | zones `harness` et `delivery` réservées à l'usine ; aucun chemin à la fois sensible et d'interface |
 | Usage | zones sensibles et labels (`check_sensitive_paths`), zones normées (`check_specs`), préfixe et chemins d'interface pour Sonnet (`choix_modele`), sources de l'expert (garde, `avis_expert`), propriétaire qui approuve (`check_approbation`), nom de l'application (`gen_architecture`) |
 | Révision | toute modification exige le label `delivery:revision` et une nouvelle ligne d'historique ; le profil reste valide (`check_delivery`) ; label `sensible:delivery` sur la PR |
@@ -552,3 +552,47 @@ modification. Une différence d'espaces en fin de ligne n'est pas une modificati
 - Retest : CI de la cave verte → publication ; en échec → « Cave à vin : CI failure », pas de
   publication ; lancement refusé → « Cave à vin : lancement impossible… » ; aucune application
   utilisatrice → publication.
+
+## REQ-USINE-019 — Application livrée en artefact Claude, sans serveur
+
+- **Statut** : validée
+- **Contexte** : décision de Nicolas du 01/01/2027, à la demande de Stock Picker : livrer une
+  application sous forme de page Claude privée. Essai du même jour réussi : page, base de données
+  de l'artefact, analyse par Claude avec recherche web. Non prouvé : copie des données par une
+  tâche planifiée.
+
+### Règle
+
+| Élément | Règle |
+|---|---|
+| Section `livraison` de la spec Delivery | facultative ; `cible` : `serveur` ou `artefact` ; absente = serveur ; autre valeur refusée |
+| Cible artefact, obligatoire | `page` (dossier, dans le code et dans les chemins d'interface), `branche_donnees` (jamais `main`), `capacites` (nom → réglages, au moins une) |
+| Cible artefact, facultatif | `calculs` (fichiers JavaScript, dans le code, hors des chemins d'interface, noms distincts), `format_donnees` (entier, 1 par défaut) |
+| Contrôle de la page (`artefact.py controler`, contrôle `specs`) | dès que `index.html` existe : marque `__COMMIT__` présente ; calculs déclarés présents ; au moins un test `navigateur` ; si Claude est appelé (`sample`), au moins un test `claude_echec` et un `claude_incomplet` ; sinon bloqué |
+| Calcul dans la page | métier : fichier séparé de `calculs`, testé avec des valeurs chiffrées ; l'écran l'appelle sans calculer (vérifié par le relecteur) |
+| Publication | par la console seulement, depuis un commit de `main` aux contrôles verts, après le « oui » de Nicolas ; l'usine ne publie jamais ; toujours le même artefact, dont les données restent en place |
+| Version | la page affiche le commit publié ; retour arrière = republier un commit antérieur de `main`, après un « oui » ; « Où en est l'usine ? » signale l'écart avec `main` |
+| Collecte | workflow planifié de l'application ; jeu scellé (`donnees.py sceller` : format, date, empreinte de chaque fichier JSON), écrit sur la branche de données, sans push forcé |
+| Copie | par une session Claude (tâche planifiée prouvée, sinon console), après `donnees.py verifier` ; format inconnu, fichier manquant, modifié ou coupé : rien n'est copié, les anciennes données restent, Nicolas est averti ; le nouveau jeu est écrit à côté de l'ancien et ne devient courant qu'à la fin |
+| Secrets | aucun dans la page, ses données ou la branche de données ; secrets GitHub seulement ; le workflow de collecte cherche les secrets avant d'écrire |
+| Modèle | `modeles/application-artefact/`, posé par-dessus le modèle commun ; sans `Dockerfile`, `infra/` ni `deploy/` |
+
+### Critères d'acceptation
+
+- Spec Delivery sans `livraison` : cible serveur, aucune erreur, `controler` répond « Livraison OK
+  (serveur) ». L'application d'essai et le modèle commun passent sans modification.
+- Refus, chacun avec son motif : cible `cloud`, section vide ; page absente, sans « / » final ou
+  hors des chemins d'interface ; branche absente ou `main` ; capacités absentes, vides ou en
+  liste ; format 0 ; calcul dans les chemins d'interface, hors du code, ou de même nom qu'un autre.
+- Page sans `__COMMIT__`, calcul déclaré mais absent, aucun test `navigateur`, `claude_echec` ou
+  `claude_incomplet` : un refus chacun ; sans la capacité `sample`, les deux derniers ne sont pas
+  exigés ; un marqueur en commentaire ne compte pas.
+- `assembler` : commit inscrit dans la page, calculs dans `calculs/` ; commit absent de `main` :
+  refusé ; commit antérieur de `main` : la page d'alors. `ecart` : vide si la page n'a pas changé.
+- Données : jeu scellé accepté ; format 2 au lieu de 1, fichier retiré, modifié, ajouté ou coupé,
+  manifeste absent : refusés. Écriture sur `main` refusée ; deux collectes de suite : la branche
+  porte le second jeu seul, `main` ne bouge pas.
+- Une page d'essai est ouverte dans un navigateur avec base et Claude simulés : réponse, échec et
+  réponse incomplète affichés ; son calcul rend 12,5 pour 25 % de 50.
+- Amorçage depuis le modèle commun et la variante : tous les contrôles passent, sans `Dockerfile`.
+- Aucun agent de l'usine n'a d'outil de publication d'artefact.

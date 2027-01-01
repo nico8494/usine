@@ -27,6 +27,9 @@ ZONES_FIXES: dict[str, list[str]] = {
     "harness": [".github/", "CLAUDE.md", ".claude/", "scripts/", "pyproject.toml"],
     "delivery": [FICHIER_DELIVERY, FICHIER_ANCIEN],
 }
+# REQ-USINE-019 : cibles de livraison ; section « livraison » absente = serveur.
+CIBLES = ("serveur", "artefact")
+BRANCHES_INTERDITES = ("main", "master", "HEAD")
 _HISTO = re.compile(r"^(\d{4}-\d{2}-\d{2})\s*:\s*(.+)$")
 
 
@@ -45,6 +48,22 @@ class Zone:
         return f"sensible:{self.nom}"
 
 
+@dataclass(frozen=True)
+class Livraison:
+    """REQ-USINE-019 : où l'application est livrée (serveur, ou page en artefact Claude)."""
+
+    cible: str = "serveur"
+    page: str = ""
+    branche_donnees: str = ""
+    format_donnees: int = 1
+    capacites: dict = field(default_factory=dict)
+    calculs: tuple[str, ...] = ()
+
+    @property
+    def artefact(self) -> bool:
+        return self.cible == "artefact"
+
+
 @dataclass
 class Profil:
     application: str
@@ -59,6 +78,8 @@ class Profil:
     version_building_blocks: str = ""
     # REQ-USINE-018 : dépôt dont d'autres dépendent (building blocks) : ruptures contrôlées.
     contrat_public: bool = False
+    # REQ-USINE-019 : serveur par défaut.
+    livraison: Livraison = field(default_factory=Livraison)
     historique: list[str] = field(default_factory=list)
     proprietaire: str = ""
 
@@ -98,9 +119,82 @@ def lire(texte: str) -> Profil:
         building_blocks=tuple(blocs.get("utilises") or ()),
         version_building_blocks=str(blocs.get("version") or ""),
         contrat_public=bool(donnees.get("contrat_public", False)),
+        livraison=_lire_livraison(donnees.get("livraison")),
         # Valide les specs et approuve les PR sensibles ; par défaut, le titulaire du dépôt.
         proprietaire=str(donnees.get("proprietaire") or donnees["depot"].split("/")[0]),
     )
+
+
+def _lire_livraison(section: dict | None) -> Livraison:
+    """REQ-USINE-019 : section déjà vérifiée ; absente, l'application est livrée sur serveur."""
+    if not section or section["cible"] != "artefact":
+        return Livraison()
+    return Livraison(
+        cible="artefact",
+        page=section["page"],
+        branche_donnees=section["branche_donnees"],
+        format_donnees=section.get("format_donnees", 1),
+        capacites=dict(section["capacites"]),
+        calculs=tuple(section.get("calculs") or ()),
+    )
+
+
+def _sous(chemin: str, dossiers: tuple[str, ...]) -> bool:
+    return any(chemin.startswith(d.rstrip("/") + "/") for d in dossiers)
+
+
+def verifier_livraison(donnees: dict) -> list[str]:
+    """REQ-USINE-019 : cible connue ; pour un artefact, page, branche de données et capacités."""
+    if "livraison" not in donnees:
+        return []
+    section = donnees["livraison"]
+    cible = section.get("cible") if isinstance(section, dict) else None
+    if cible not in CIBLES:
+        return [f"delivery : livraison.cible « {cible} » inconnue (attendu serveur ou artefact)"]
+    if cible == "serveur":
+        return []
+    erreurs = []
+    code = (str(donnees.get("code") or ""),)
+    ecrans = tuple((donnees.get("interface") or {}).get("chemins") or ())
+    page = section.get("page")
+    if not isinstance(page, str) or not page.endswith("/") or ".." in page:
+        erreurs.append("delivery : livraison.page manquant (dossier de la page, fini par « / »)")
+    elif not _sous(page, code) or not _sous(page, ecrans):
+        erreurs.append(
+            f"delivery : livraison.page « {page} » hors du code ou des chemins d'interface"
+        )
+    branche = section.get("branche_donnees")
+    if not isinstance(branche, str) or not re.fullmatch(r"[a-z][a-z0-9_-]*", branche):
+        erreurs.append("delivery : livraison.branche_donnees manquante ou invalide")
+    elif branche in BRANCHES_INTERDITES:
+        erreurs.append(f"delivery : livraison.branche_donnees ne peut pas être « {branche} »")
+    capacites = section.get("capacites")
+    if (
+        not isinstance(capacites, dict)
+        or not capacites
+        or not all(re.fullmatch(r"[a-z]+", str(nom)) for nom in capacites)
+        or not all(isinstance(reglages, dict) for reglages in capacites.values())
+    ):
+        erreurs.append("delivery : livraison.capacites manquantes ou invalides (nom: {réglages})")
+    version = section.get("format_donnees", 1)
+    if not isinstance(version, int) or isinstance(version, bool) or version < 1:
+        erreurs.append("delivery : livraison.format_donnees invalide (attendu 1, 2…)")
+    calculs = section.get("calculs") or []
+    if not isinstance(calculs, list) or not all(
+        isinstance(c, str) and c.endswith((".js", ".mjs")) and ".." not in c for c in calculs
+    ):
+        erreurs.append("delivery : livraison.calculs invalide (liste de fichiers .js)")
+        return erreurs
+    for calcul in calculs:
+        if _sous(calcul, ecrans):
+            erreurs.append(
+                f"delivery : calcul « {calcul} » dans les chemins d'interface (il est métier)"
+            )
+        elif not _sous(calcul, code):
+            erreurs.append(f"delivery : calcul « {calcul} » hors du code")
+    if len({Path(c).name for c in calculs}) != len(calculs):
+        erreurs.append("delivery : deux fichiers de livraison.calculs portent le même nom")
+    return erreurs
 
 
 def verifier(donnees: dict) -> list[str]:
@@ -140,7 +234,7 @@ def verifier(donnees: dict) -> list[str]:
     for entree in donnees.get("historique") or []:
         if not _HISTO.match(str(entree)):
             erreurs.append(f"delivery : entrée d'historique non datée « {entree} »")
-    return erreurs
+    return erreurs + verifier_livraison(donnees)
 
 
 def charger(racine: Path | None = None) -> Profil:

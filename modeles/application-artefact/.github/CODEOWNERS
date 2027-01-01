@@ -1,0 +1,13 @@
+# Zones protégées : toute PR qui les modifie exige l'approbation du propriétaire.
+# Ajouter ici les chemins de chaque zone sensible de specs/delivery.yaml.
+
+# Delivery et fondation
+/specs/delivery.yaml            @nico8494
+/specs/referentiel/             @nico8494
+/CLAUDE.md                      @nico8494
+/.github/                       @nico8494
+/scripts/                       @nico8494
+/pyproject.toml                 @nico8494
+
+# Zone sensible « collecte »
+/src/__APP__/collecte/           @nico8494

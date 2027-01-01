@@ -22,7 +22,7 @@
 | Écran | <blocs affichés, ordre, libellés exacts, maquette de référence> |
 | Actions | <boutons, `POST` correspondants, messages> |
 | Données | <REQ-… métier fournissant chaque valeur affichée> |
-| Calculs | Aucun |
+| Calculs | Aucun <!-- page en artefact : citer l'exigence métier du calcul appelé --> |
 
 ### Critères d'acceptation
 

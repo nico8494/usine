@@ -180,6 +180,9 @@ jobs:
         run: python .usine/scripts/check_specs.py
       - name: Schéma d'architecture à jour
         run: python .usine/scripts/gen_architecture.py --check
+      # Sans effet pour une application livrée sur serveur.
+      - name: Page livrée en artefact (REQ-USINE-019)
+        run: python .usine/scripts/artefact.py controler
 
   fondation:
     if: github.event_name == 'pull_request'

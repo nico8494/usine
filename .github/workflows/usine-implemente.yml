@@ -257,7 +257,7 @@ jobs:
           claude_args: >-
             --model ${{ needs.impact.outputs.modele }}
             --max-turns 160
-            --allowedTools "Edit,Write,Read,Glob,Grep,Bash(pip install:*),Bash(pytest:*),Bash(ruff:*),Bash(python -m pytest:*),Bash(python -m ruff:*),Bash(python .usine/scripts/check_specs.py:*),Bash(python .usine/scripts/check_traceability.py:*),Bash(python .usine/scripts/check_perimeter.py:*),Bash(python .usine/scripts/gen_architecture.py:*),Bash(python .usine/scripts/impact.py:*),Bash(git:*),Bash(gh pr create:*),Bash(gh pr view:*),Bash(gh pr edit:*),Bash(gh pr comment:*),Bash(gh pr merge:*)${{ inputs.outils && format(',{0}', inputs.outils) || '' }}"
+            --allowedTools "Edit,Write,Read,Glob,Grep,Bash(pip install:*),Bash(pytest:*),Bash(ruff:*),Bash(python -m pytest:*),Bash(python -m ruff:*),Bash(python .usine/scripts/check_specs.py:*),Bash(python .usine/scripts/check_traceability.py:*),Bash(python .usine/scripts/check_perimeter.py:*),Bash(python .usine/scripts/gen_architecture.py:*),Bash(python .usine/scripts/impact.py:*),Bash(python .usine/scripts/artefact.py controler),Bash(git:*),Bash(gh pr create:*),Bash(gh pr view:*),Bash(gh pr edit:*),Bash(gh pr comment:*),Bash(gh pr merge:*)${{ inputs.outils && format(',{0}', inputs.outils) || '' }}"
       # Garde « branche sans PR » (PR Harness du 19/12/2026, décision de Nicolas) : le 19/12/2026,
       # l'agent a poussé usine/req-ihm-015 et s'est déclaré en succès sans ouvrir la PR ; le run
       # était vert et rien n'avançait. Toute branche usine/… poussée pendant cette session doit

@@ -1,0 +1,48 @@
+name: Collecte des données
+
+# REQ-USINE-019 : collecte les données et les écrit sur la branche de données, jamais sur main.
+# La copie dans l'artefact est faite ensuite par une session Claude. Le code de la collecte est
+# `src/__APP__/collecte/` ; il s'arrête en erreur si une source manque : rien n'est alors écrit
+# et les données précédentes restent.
+on:
+  workflow_dispatch:
+  # À activer avec la première exigence de collecte (heure UTC) :
+  # schedule:
+  #   - cron: "17 5 * * 1-5"
+
+concurrency:
+  group: collecte
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+
+jobs:
+  collecte:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - name: Usine (version appelée)
+        uses: actions/checkout@v4
+        with:
+          repository: nico8494/usine
+          ref: v1
+          path: .usine
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -e . pyyaml
+      - name: Collecte
+        # Un secret GitHub par source qui en demande un, passé ici et nulle part ailleurs :
+        # env:
+        #   CLE_SOURCE: ${{ secrets.CLE_SOURCE }}
+        run: python -m __APP__.collecte "$RUNNER_TEMP/jeu"
+      - name: Format et empreintes
+        run: python .usine/scripts/donnees.py sceller "$RUNNER_TEMP/jeu"
+      - name: Aucun secret dans les données
+        run: docker run --rm -v "$RUNNER_TEMP/jeu:/jeu" zricethezav/gitleaks:v8.24.3 dir /jeu --redact --verbose
+      - name: Branche de données
+        run: python .usine/scripts/donnees.py pousser "$RUNNER_TEMP/jeu"

@@ -56,6 +56,12 @@ en commentaire et arrête-toi.
 4. Écris `plans/<nom-de-branche-sans-usine/>.json` :
    `{"exigences": [...], "fichiers": [chemins exacts de src/ et tests/], "justification": "..."}`.
    Limite-toi aux chemins de l'impact et du module, sauf nécessité justifiée.
+   **Livraison en artefact (REQ-USINE-019)** : si la spec Delivery porte `livraison: cible:
+   artefact`, suis « Livraison » de `CLAUDE.md`. Teste la page avec `.usine/gabarits/page_artefact.py`
+   (navigateur, base et Claude simulés) et les marqueurs `navigateur`, `claude_echec` et
+   `claude_incomplet` ; un calcul se teste dans le navigateur, sur son seul fichier, avec les valeurs
+   chiffrées de la spec. Ne publie jamais la page. À l'étape 7, lance aussi
+   `python .usine/scripts/artefact.py controler`.
 5. Écris les tests d'acceptation d'abord, marqués `@pytest.mark.req("REQ-…")`, avec les valeurs
    chiffrées des critères d'acceptation. Vérifie qu'ils échouent.
 6. Écris le code minimal qui les fait passer. Docstring de chaque fonction métier : identifiant
