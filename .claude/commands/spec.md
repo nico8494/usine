@@ -37,7 +37,10 @@ dit déjà ce que Nicolas attend ; sinon, c'est une modification (section suivan
    citant le building block. S'il le couvre en partie, propose de l'enrichir dans
    `nico8494/building-blocks` plutôt que de recoder ici. Si rien n'existe et que le besoin
    servira à d'autres applications, propose d'en faire un building block (critères et ordre :
-   `.usine/CONSOLE.md`, « Créer un building block »). Dans le dépôt des building blocks,
+   `.usine/CONSOLE.md`, « Créer un building block »). Pour enrichir, créer ou inscrire au
+   registre un building block depuis une application, n'ouvre pas de PR : donne à Nicolas le
+   prompt à coller dans le projet « Usine & building blocks » (`.usine/CONSOLE.md`, « Besoin
+   d'un changement de l'usine ou d'un building block »). Dans le dépôt des building blocks,
    montre d'abord les applications qui utilisent le building block modifié (registre
    `applications.yaml` de l'usine) et dis si la modification est compatible ou une rupture
    (REQ-USINE-018).
@@ -119,4 +122,5 @@ Pour `specs/delivery.yaml` (chemins, zones sensibles, expert, pile), `CLAUDE.md`
    les fichiers, `delivery:revision` après le « oui ». Rien d'autre dans la PR : pas de spec
    produit. Le merge ne lance jamais l'usine ; il n'y a pas d'avis de l'expert.
 4. Ce qui est commun à toutes les applications ne s'écrit jamais ici : c'est une PR Harness sur
-   `nico8494/usine`.
+   `nico8494/usine`, faite depuis le projet « Usine & building blocks » ; donne à Nicolas le
+   prompt à y coller.

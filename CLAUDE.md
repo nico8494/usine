@@ -10,7 +10,7 @@ specs, valide et approuve, depuis le chat Claude.
 
 | Rôle | Où | Ce qu'il fait |
 |---|---|---|
-| Console | Session Claude avec Nicolas (`USINE_ROLE` absent) | Montre, rédige et fait valider les specs ; présente les PR à approuver ; écrit les PR SPEC et les PR Harness ; agit seulement après le « oui » explicite de Nicolas à une question |
+| Console | Session Claude avec Nicolas (`USINE_ROLE` absent) | Montre, rédige et fait valider les specs ; présente les PR à approuver ; écrit les PR SPEC et les PR Harness (PR Harness et PR sur les building blocks : seulement depuis le projet « Usine & building blocks ») ; agit seulement après le « oui » explicite de Nicolas à une question |
 | Implémenteur | GitHub Actions (`USINE_ROLE=usine`), commande `/implementer` | Plan, tests, code, PR, merge automatique |
 | Relecteur | GitHub Actions (`USINE_ROLE=usine`), commande `/relire` | Vérifie la conformité d'une PR de l'usine, sans rien modifier |
 | Expert métier | GitHub Actions (`USINE_ROLE=expert`), commande `/expertiser` | Relit chaque PR SPEC-Métier ou SPEC-Fondation avec le profil d'expert de l'application, avant le codage ; avis sourcé et consultatif, lecture seule (REQ-USINE-012) |

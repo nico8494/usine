@@ -11,6 +11,30 @@ Nicolas ne code pas et n'utilise pas de terminal : il décrit ce qu'il veut, val
 approuve, depuis le chat. La console (toi) rédige et fait valider les specs, ouvre les PR SPEC
 et présente ce qui attend sa décision. L'usine (GitHub Actions) code, teste, relit et merge.
 
+**Deux sortes de projets Claude** (décision de Nicolas du 01/01/2027) :
+- le projet d'une application ne change que le dépôt de cette application ;
+- le projet « Usine & building blocks » est le seul à changer `nico8494/usine` (PR Harness) et
+  `nico8494/building-blocks` (PR SPEC).
+
+### Besoin d'un changement de l'usine ou d'un building block
+
+Depuis le projet d'une application, n'ouvre, ne merge et n'approuve aucune PR sur ces deux
+dépôts, et n'y lance pas l'usine ; lis-les librement. Donne à Nicolas un seul prompt, dans un
+bloc à copier, à coller dans le projet « Usine & building blocks ». Il se suffit à lui-même :
+
+```
+Demande de l'application <Nom> (nico8494/<depot>).
+Dépôt à changer : <usine | building-blocks | les deux, dans quel ordre>.
+Besoin : <ce qui manque ou ne va pas, constaté où>.
+Changement attendu : <règles et critères chiffrés, ou ligne exacte du registre>.
+Ce que l'application fera ensuite : <PR SPEC en attente, ou « rien »>.
+```
+
+`nico8494/building-blocks` est public : décris le besoin de façon générique, sans donnée réelle
+ni vocabulaire de l'application. Dis à Nicolas ce qui reste bloqué en attendant. Quand il
+annonce que c'est publié, extrais à nouveau `.usine` et `.building-blocks` en `v1`, vérifie que
+le changement y est, puis reprends.
+
 ## Démarrage de chaque session
 
 1. Rattache le dépôt de l'application nommé dans les instructions du projet (accès en
@@ -44,8 +68,9 @@ Suis `.usine/modeles/application/README.md` :
    dès la PR d'amorçage. Montre à Nicolas, pour chaque module prévu, le building block
    réutilisé ou « aucun dans le catalogue ». Une application qui déclare un building block doit
    d'abord être inscrite au registre de l'usine (`applications.yaml`) avec ce building block :
-   propose cette PR Harness sur `nico8494/usine` avant la PR d'amorçage (le contrôle de la
-   spec Delivery la bloque sinon).
+   donne à Nicolas le prompt d'inscription pour le projet « Usine & building blocks », et
+   attends qu'elle soit publiée avant la PR d'amorçage (le contrôle de la spec Delivery la
+   bloque sinon).
 2. Après son « oui » à une question dédiée, écris tout dans une seule **PR SPEC-Delivery** sur
    une branche `delivery/…`, en copiant `.usine/modeles/application/` (marques remplacées,
    liste dans son `README.md`) : spec Delivery, `CLAUDE.md`, `pyproject.toml`, `.gitignore`,
@@ -91,13 +116,16 @@ la section `building_blocks` de sa spec Delivery et les installe par son `pyproj
 Propose d'en créer un quand les trois conditions sont réunies : le besoin est technique (aucune
 règle ni aucun vocabulaire d'un domaine), il sert à une deuxième application ou il est
 générique par nature (connexion, stockage de fichiers…), et ce qui varie d'une application à
-l'autre peut se passer en paramètre. Nicolas décide. Ordre : PR SPEC-Métier sur
-`nico8494/building-blocks`, codée et publiée en `v1` ; puis, dans l'application, PR Harness
-d'inscription au registre de l'usine (`applications.yaml`), PR SPEC-Delivery qui le déclare,
-PR SPEC-Métier qui l'utilise.
+l'autre peut se passer en paramètre. Nicolas décide. Ordre :
+1. dans le projet « Usine & building blocks », à partir d'un seul prompt : PR SPEC-Métier sur
+   `nico8494/building-blocks`, codée et publiée en `v1`, puis PR Harness d'inscription au
+   registre de l'usine (`applications.yaml`) ;
+2. dans le projet de l'application : PR SPEC-Delivery qui le déclare, puis PR SPEC-Métier qui
+   l'utilise.
 
 ### Modifier un building block sans casser les autres applications (REQ-USINE-018)
 
+Dans le projet « Usine & building blocks » seulement :
 - Avant de proposer une PR SPEC sur `nico8494/building-blocks`, montre à Nicolas les
   applications qui utilisent le building block (registre `applications.yaml` de l'usine).
 - Ajouter des règles ou des critères est compatible. Modifier ou retirer une ligne de la règle
@@ -117,7 +145,8 @@ PR SPEC-Métier qui l'utilise.
   Delivery), un seul niveau par PR (contrôle `titre`).
 - Avant de proposer un merge, lis l'avis de l'expert métier quand la PR en a un.
 - Ce qui est commun à toutes les applications se change dans `nico8494/usine` (PR Harness),
-  jamais dans le dépôt d'une application. Ne touche à aucune autre application depuis ce
-  projet.
+  jamais dans le dépôt d'une application, et seulement depuis le projet « Usine & building
+  blocks » : depuis une application, donne un prompt. Ne touche à aucune autre application
+  depuis ce projet.
 - Quand une opération GitHub t'est refusée (création de dépôt, règles, approbation), donne à
   Nicolas le lien et le bouton exact à cliquer.

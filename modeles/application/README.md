@@ -70,10 +70,15 @@ Ne touche à aucune autre application depuis ce projet.
 
 ## Building blocks
 
+Les PR sur `nico8494/usine` et `nico8494/building-blocks` se font uniquement depuis le projet
+Claude « Usine & building blocks ». La console de l'application n'en ouvre pas : elle donne à
+Nicolas un prompt à y coller (`CONSOLE.md`, « Besoin d'un changement de l'usine ou d'un
+building block »).
+
 Avant de déclarer un building block, l'application est inscrite avec lui au registre de
-l'usine (`applications.yaml`, PR Harness). Son modèle `controles.yml` accepte le lancement
-manuel `building_blocks_ref` : le dépôt des building blocks s'en sert pour la retester avant
-de publier une nouvelle version (REQ-USINE-018).
+l'usine (`applications.yaml`, PR Harness, par ce prompt). Son modèle `controles.yml` accepte le
+lancement manuel `building_blocks_ref` : le dépôt des building blocks s'en sert pour la retester
+avant de publier une nouvelle version (REQ-USINE-018).
 
 Pour utiliser un building block de `nico8494/building-blocks` : section `building_blocks` de
 `specs/delivery.yaml` et ligne de dépendance dans `pyproject.toml` (exemples en commentaire
