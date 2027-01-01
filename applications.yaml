@@ -10,3 +10,6 @@ applications:
   - nom: Cave à vin
     depot: nico8494/cave-a-vin
     building_blocks: [lecture_ia, redressement_photo]
+  - nom: Stock Picker
+    depot: nico8494/stock-picker
+    building_blocks: []
