@@ -78,6 +78,21 @@ lignes est compatible. Avant de publier une nouvelle `v1`, le dépôt des buildi
 la CI de chaque application utilisatrice avec le commit candidat : une seule en échec, et `v1`
 ne bouge pas.
 
+## Livraison (REQ-USINE-019)
+
+Par défaut, une application est livrée sur un serveur. Une application dont la spec Delivery
+porte `livraison: cible: artefact` est une page Claude privée, sans serveur :
+- l'usine code et teste la page ; **elle ne la publie jamais** : la console publie, depuis un
+  commit de `main` aux contrôles verts, après le « oui » de Nicolas ;
+- la page affiche son commit (marque `__COMMIT__`) ; ses tests l'ouvrent dans un navigateur, base
+  et réponses de Claude simulées, échec et réponse incomplète compris
+  (`.usine/gabarits/page_artefact.py`) ;
+- un calcul exécuté dans la page est **métier** : fichier JavaScript séparé, hors des chemins
+  d'interface, déclaré dans `livraison.calculs`, testé avec des valeurs chiffrées ; l'écran
+  l'appelle (`calculs/<fichier>`) et ne calcule rien ;
+- les données collectées vont sur la branche de données, jamais sur `main` ; aucun secret dans la
+  page, ses données ou cette branche.
+
 ## Modèles (REQ-USINE-013)
 
 Tout ce que Sonnet peut prendre passe sur Sonnet : une PR qui ne touche que des exigences au

@@ -1,0 +1,41 @@
+[build-system]
+requires = ["hatchling>=1.25"]
+build-backend = "hatchling.build"
+
+[project]
+name = "__APP__"
+version = "0.1.0"
+requires-python = ">=3.12"
+# Building blocks (REQ-USINE-017), une ligne par extra utilisé, à la version de delivery.yaml :
+# "building-blocks[lecture-ia] @ git+https://github.com/nico8494/building-blocks@v1"
+dependencies = []
+
+[project.optional-dependencies]
+# playwright : la page est testée dans le Chrome déjà installé sur GitHub, sans téléchargement.
+dev = ["pytest>=8", "ruff>=0.6", "playwright>=1.49"]
+
+[tool.hatch.metadata]
+allow-direct-references = true
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/__APP__"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "S", "SIM"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["S101"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+markers = [
+    "req(id): exigence de spécification couverte par le test (ex. REQ-IHM-001)",
+    "navigateur: la page est ouverte dans un navigateur (REQ-USINE-019)",
+    "claude_echec: Claude répond par une erreur (REQ-USINE-019)",
+    "claude_incomplet: la réponse de Claude est coupée ou incomplète (REQ-USINE-019)",
+]
+addopts = "--strict-markers"

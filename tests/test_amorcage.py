@@ -59,19 +59,26 @@ contrats: {}
 
 @pytest.fixture
 def application(tmp_path):
-    """Dépôt neuf : un premier commit README (base), puis la PR d'amorçage de CONSOLE.md."""
+    return creer_application(tmp_path)
+
+
+def creer_application(tmp_path, *variantes: str):
+    """Dépôt neuf : un premier commit README (base), puis la PR d'amorçage de CONSOLE.md.
+
+    `variantes` : modèles posés par-dessus le modèle commun (REQ-USINE-019)."""
     depot = tmp_path / "cave-a-vin"
     depot.mkdir()
     _git(depot, "init", "-q", "-b", "main")
     (depot / "README.md").write_text("# Cave à vin\n", encoding="utf-8")
     _git(depot, "add", "-A")
     _git(depot, "commit", "-qm", "Initial commit")
-    shutil.copytree(
-        MODELE,
-        depot,
-        dirs_exist_ok=True,
-        ignore=shutil.ignore_patterns("README.md", ".ruff_cache", "__pycache__"),
-    )
+    for modele in (MODELE, *(USINE / "modeles" / v for v in variantes)):
+        shutil.copytree(
+            modele,
+            depot,
+            dirs_exist_ok=True,
+            ignore=shutil.ignore_patterns("README.md", ".ruff_cache", "__pycache__"),
+        )
     for fichier in depot.rglob("*"):
         if fichier.is_file() and ".git" not in fichier.parts:
             texte = fichier.read_text(encoding="utf-8")

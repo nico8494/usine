@@ -28,6 +28,10 @@ Lis `CLAUDE.md`. PR à relire : $ARGUMENTS.
    - les labels `sensible:*` correspondent aux zones touchées ;
    - aucun code ne réimplémente ni ne recopie ce que fait un building block déclaré dans
      `specs/delivery.yaml` (REQ-USINE-017) : appeler le building block, sinon non conforme ;
+   - application livrée en artefact (REQ-USINE-019) : aucun calcul métier dans la page (somme, taux,
+     note, seuil…), il vit dans un fichier de `livraison.calculs` testé avec des valeurs chiffrées ;
+     la page reste utilisable sans base, et après un échec ou une réponse incomplète de Claude ; ce
+     qui vient de Claude ou de la base est affiché comme du texte, jamais comme du HTML ;
    - pas de secret, pas de donnée personnelle de tiers, pas de code mort.
 4. Publie un commentaire de relecture sur la PR (`gh pr comment`) : verdict et motifs, en
    français, concis.

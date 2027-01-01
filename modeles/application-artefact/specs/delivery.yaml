@@ -1,0 +1,43 @@
+# Spec Delivery de l'application (niveau Delivery, verrouillé : label delivery:revision,
+# « oui » explicite de Nicolas, ligne d'historique datée ; jamais relue par l'expert métier).
+# Variante : application livrée en artefact Claude, sans serveur (REQ-USINE-019).
+# Remplacer __NOM__, __DEPOT__ et __APP__ (nom du paquet Python, en minuscules).
+application: __NOM__
+depot: nico8494/__DEPOT__
+code: src/__APP__/
+interface:
+  prefixe: REQ-IHM
+  chemins: [src/__APP__/page/, tests/web/]
+livraison:
+  cible: artefact
+  # Dossier de la page : index.html, styles et scripts d'écran, sans aucun calcul.
+  page: src/__APP__/page/
+  # Branche écrite par le workflow de collecte, jamais main.
+  branche_donnees: donnees
+  # À augmenter quand la forme des données change ; la page et la collecte changent ensemble.
+  format_donnees: 1
+  # Ce que la page peut utiliser, avec ses réglages : db (base), sample (analyse par Claude).
+  capacites:
+    db: {}
+    sample: {webSearch: true}
+  # Calculs exécutés dans la page : métier, hors des chemins d'interface. Exemple :
+  # calculs: [src/__APP__/calculs/note.js]
+  calculs: []
+# Au moins une zone sensible : approbation de Nicolas pour toute PR qui la touche.
+zones_sensibles:
+  collecte:
+    chemins: [src/__APP__/collecte/]
+    normes: false
+# Expert métier : relit les PR SPEC-Métier et SPEC-Fondation ; actif ⇒ rôle et sources.
+expert:
+  actif: false
+  role: ""
+  contexte: ""
+  sources: []
+# Building blocks de nico8494/building-blocks utilisés (REQ-USINE-017), à déclarer aussi
+# dans pyproject.toml. Exemple :
+# building_blocks:
+#   version: v1
+#   utilises: [lecture_ia]
+historique:
+  - "AAAA-MM-JJ : création (source : décision de Nicolas du JJ/MM/AAAA)"

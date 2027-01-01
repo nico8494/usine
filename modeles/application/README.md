@@ -30,6 +30,13 @@ Une application avec PostgreSQL passe `postgres: true` (et, si besoin, `variable
 `usine-implemente.yml`, `usine-relit.yml` et `controles.yml`. Les contrôles propres à sa pile
 (ressources d'interface, par exemple) restent dans un workflow de l'application.
 
+## Variante : application livrée en artefact Claude, sans serveur (REQ-USINE-019)
+
+Copier ce dossier, puis `modeles/application-artefact/` par-dessus (mêmes marques) : sa spec
+Delivery, son `pyproject.toml`, son `CODEOWNERS` et son workflow de collecte remplacent ou
+complètent ceux du modèle commun. Ni `Dockerfile`, ni `infra/`, ni `deploy/`. Les réglages GitHub
+sont les mêmes ; la branche de données se crée seule à la première collecte.
+
 ## Réglages GitHub, une fois par dépôt
 
 1. **Secret** : `CLAUDE_CODE_OAUTH_TOKEN` (abonnement Claude de Nicolas). L'usine est un dépôt

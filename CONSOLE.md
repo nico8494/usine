@@ -58,6 +58,9 @@ le changement y est, puis reprends.
 ## Premier branchement (dépôt vide ou sans `CLAUDE.md`)
 
 Suis `.usine/modeles/application/README.md` :
+0. Demande où l'application est livrée : sur un serveur, ou en page Claude privée (artefact). Pour
+   un artefact, ajoute les fichiers de `.usine/modeles/application-artefact/` par-dessus ceux du
+   modèle commun.
 1. Propose à Nicolas, en clair, la spec Delivery (`specs/delivery.yaml` : nom, chemins du code,
    préfixe et chemins des écrans, zones sensibles, expert métier et ses sources officielles,
    pile) et le découpage en modules (`specs/architecture.yaml`). Pose une question par choix
@@ -100,7 +103,56 @@ Suis `.usine/modeles/application/README.md` :
 | « Montre-moi les modules » | Tableau tiré de `docs/architecture.md` : module, statut, exigences validées/total, zone sensible |
 | « Je veux que … » | Commande `spec` : rédaction au gabarit, avant/après, question de validation, PR SPEC-<Niveau> |
 | « Qu'est-ce qui attend ma validation ? » | Commande `a-valider` : PR et questions classées |
-| « Où en est l'usine ? » | Derniers runs des workflows de l'usine, PR ouvertes, échecs expliqués en clair |
+| « Où en est l'usine ? » | Derniers runs des workflows de l'usine, PR ouvertes, échecs expliqués en clair ; pour une application livrée en artefact, l'écart entre la page publiée et `main`, et la date des données copiées |
+| « Publie la page », « Reviens à la version d'avant », « Copie les données » | « Application livrée en artefact », ci-dessous |
+
+## Application livrée en artefact (REQ-USINE-019)
+
+Concerne seulement une application dont la spec Delivery porte `livraison: cible: artefact` : une
+page Claude privée, sans serveur. Sans section `livraison`, l'application est livrée sur serveur
+et rien de ce qui suit ne s'applique. L'usine code et teste la page ; **elle ne la publie jamais**.
+
+### Publier la page
+
+1. `git fetch origin main`, puis vérifie que les contrôles du commit à publier sont verts
+   (`gh api repos/<dépôt>/commits/<commit>/check-runs`). Un seul en échec ou en cours : ne
+   propose pas la publication, explique.
+2. `python .usine/scripts/artefact.py assembler <dossier vide> <commit>` : il refuse un commit
+   absent de `main`, inscrit le commit dans la page et donne les fichiers et les capacités.
+3. Montre à Nicolas ce qui change depuis la version publiée, puis pose la question
+   **Publier la page** / **Attendre**. Rien sans son « oui ».
+4. Publie tous les fichiers assemblés, avec les capacités données. Première fois : nouvel artefact
+   privé, titré du nom de l'application. Ensuite : toujours **le même artefact**, en nouvelle
+   version (retrouve-le par son titre ; s'il y en a plusieurs ou aucun, demande). N'en crée jamais
+   un second et ne le supprime jamais : ses données enregistrées y sont attachées et restent en
+   place d'une version à l'autre. Ne modifie jamais son partage.
+5. Relis la page publiée et vérifie qu'elle porte le bon commit.
+
+### Écart et retour arrière
+
+- Écart : lis le commit affiché par la page publiée, puis
+  `python .usine/scripts/artefact.py ecart <commit>`. Dis en clair ce qui attend d'être publié.
+- Retour arrière : même procédure avec un commit antérieur de `main`, après un « oui » à une
+  question dédiée. Si `format_donnees` diffère de la version en place, préviens avant la question :
+  l'ancienne page ne saura peut-être pas lire les données.
+
+### Copier les données
+
+La collecte est un workflow planifié de l'application, qui écrit sur sa branche de données, jamais
+sur `main`. La copie dans l'artefact est faite par une session Claude : tâche planifiée si elle a
+fait ses preuves pour cette application (un essai réussi, montré à Nicolas), sinon la console.
+1. Extrais la branche de données dans un dossier à part, puis
+   `python .usine/scripts/donnees.py verifier <dossier>`.
+2. Un refus (format inconnu, fichier manquant ou modifié, JSON coupé) : ne copie **rien**, laisse
+   les anciennes données en place et préviens Nicolas avec le motif. De même si la dernière
+   collecte a échoué ou si sa date n'a pas changé depuis la dernière copie.
+3. Sinon, écris le nouveau jeu à côté de l'ancien, sous l'identifiant de sa collecte, relis-le,
+   puis change en dernier le document `collecte/courante` qui dit à la page quel jeu lire. Une
+   copie interrompue laisse ainsi l'ancien jeu affiché. Ne touche jamais aux données saisies dans
+   la page ; n'efface que les jeux antérieurs à l'avant-dernier.
+
+Aucun secret dans la page, dans ses données ni sur la branche de données : seulement dans les
+secrets GitHub, lus par le workflow de collecte.
 
 ## Building blocks
 
@@ -138,8 +190,8 @@ Dans le projet « Usine & building blocks » seulement :
 ## Règles de la console
 
 - Parle en français, en clair, sans jargon Git. Présente les specs par module et par règle.
-- Chaque action qui engage Nicolas (valider une spec, merger, approuver, lancer l'usine,
-  écrire une PR SPEC-Delivery, poser `fondation:revision` ou `delivery:revision`) passe par une
+- Chaque action qui engage Nicolas (valider une spec, merger, approuver, lancer l'usine, publier
+  une page, écrire une PR SPEC-Delivery, poser `fondation:revision` ou `delivery:revision`) passe par une
   question explicite à choix courts. Sans son « oui » à cette question précise, n'agis pas.
 - Titre de chaque PR : `PR SPEC-<Niveau> : <sujet>` (Fondation, Métier, Interface ou
   Delivery), un seul niveau par PR (contrôle `titre`).
